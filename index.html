@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2d4636">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><title>NT SERVICE PWA</title>
+<style>
+:root{--g9:#2d4636;--g5:#5d8a6b;--g1:#e4eee6;--bg:#f1f5f1;--ink:#1f2a24;--mut:#6a7a70}
+@media(prefers-color-scheme:dark){:root{--bg:#161d18;--ink:#e6eee8;--g1:#26382c;--mut:#9db0a3}.c,input,select,button.b2{background:#1f2a24;color:var(--ink)}}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--g9);color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center}header b{flex:1}
+nav{display:flex;background:var(--g1)}nav button{flex:1;border:0;background:none;padding:12px;font:inherit;color:var(--ink)}nav .on{border-bottom:3px solid var(--g5);font-weight:700}
+main{padding:12px;max-width:640px;margin:auto}.c{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #0002}
+label{display:block;font-weight:600;margin:10px 0 4px}input,select{width:100%;padding:10px;border:1px solid #c8d4cb;border-radius:8px;font:inherit}
+button{font:inherit}.b{background:var(--g5);color:#fff;border:0;border-radius:8px;padding:10px 14px}.b:disabled{opacity:.45}.b2{border:1px solid #c8d4cb;background:#fff;border-radius:8px;padding:8px 12px}
+.r{padding:9px 6px;border-bottom:1px solid #dfe8e0;display:flex;gap:8px;align-items:center}.r>div{flex:1;min-width:0}.m{color:var(--mut);font-size:13px}
+#bar{position:sticky;top:0;z-index:5;background:#d9923b;color:#fff;padding:6px 12px;font-size:13px;text-align:center}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;max-width:92vw;display:none;z-index:9}
+.q{display:flex;gap:6px;align-items:center}.q input{width:64px;text-align:center}[hidden]{display:none!important}
+</style></head><body>
+<div id="bar" hidden></div><div id="app"></div><div id="toast"></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbzibYnRS-Bujv49S92xrykt6zZxG7vMRjJBB0DAaBVbADZYh4qduizitbnEler7BNM6xA/exec';
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* penyimpanan lokal (IndexedDB) */
+const db=new Promise((ok,no)=>{const r=indexedDB.open('nt',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=no});
+const kvg=async k=>{const d=await db;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})};
+const kvs=async(k,v)=>{const d=await db;return new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok()})};
+let PW=localStorage.getItem('nt_pw')||'',ROLE='',D=null,Q=[],busy=false,S={c:null,pj:'',pt:'',photo:''},cart=[];
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',4500)};
+async function post(b){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}),j=await r.json();if(!j.ok)throw Object.assign(new Error(j.error||'Gagal'),{srv:1});return j}
+/* ---- antrean: semua aksi dikirim berurutan di latar belakang, diulang kalau offline ---- */
+async function enq(fn,args,label){Q.push({rid:crypto.randomUUID(),fn:fn,args:args,label:label,st:'wait'});await kvs('q',Q);bar();pump()}
+async function pump(){if(busy)return;busy=true;
+ for(;;){const j=Q.find(x=>x.st==='wait');if(!j)break;
+  try{const r=await post({action:'pwa_call',pw:PW,fn:j.fn,args:j.args,rid:j.rid});Q=Q.filter(x=>x!==j);await kvs('q',Q);toast(j.label+' terkirim'+(r.result&&r.result.id?': '+r.result.id:''));refresh()}
+  catch(e){if(e.srv){j.st='fail';j.err=e.message;await kvs('q',Q);toast(j.label+' DITOLAK: '+e.message)}else break}
+  bar()}
+ busy=false;bar();if(Q.some(x=>x.st==='wait'))setTimeout(pump,8000)}
+function bar(){const w=Q.filter(x=>x.st==='wait').length,f=Q.filter(x=>x.st==='fail').length,b=$('#bar');if(!b)return;
+ b.hidden=!(w||f||!navigator.onLine);b.textContent=(navigator.onLine?'':'Offline. ')+(w?w+' menunggu dikirim. ':'')+(f?f+' gagal (buka Antrean).':'');
+ const n=$('#qn');if(n)n.textContent=(w+f)||'';if($('#p2')&&!$('#p2').hidden)rQ()}
+/* ---- data: tampil dari cache dulu, diperbarui diam-diam ---- */
+async function refresh(){if(!PW)return;try{const j=await post({action:'pwa_boot',pw:PW});D=j.data;ROLE=j.role;await kvs('boot',{D:D,ROLE:ROLE});if($('#p1'))fillSel()}catch(e){if(e.srv&&/Password/.test(e.message))logout()}}
+function logout(){localStorage.removeItem('nt_pw');kvs('boot',null);location.reload()}
+function loginUI(){$('#app').innerHTML='<main><div class="c" style="margin-top:20vh"><h3 style="margin-top:0">NT SERVICE PWA</h3><input id="pw" type="password" placeholder="Password" onkeydown="if(event.key===\'Enter\')login()"><button class="b" style="width:100%;margin-top:10px" onclick="login()">Masuk</button><div id="le" style="color:#b3261e;margin-top:8px"></div></div></main>'}
+async function login(){const p=$('#pw').value;$('#le').textContent='Memeriksa...';try{const j=await post({action:'pwa_boot',pw:p});PW=p;localStorage.setItem('nt_pw',p);D=j.data;ROLE=j.role;await kvs('boot',{D:D,ROLE:ROLE});buildApp()}catch(e){$('#le').textContent=e.srv?e.message:'Tidak ada koneksi.'}}
+/* ---- kerangka ---- */
+function buildApp(){
+ const head='<header><b>NT SERVICE</b><span>'+(ROLE==='admin'?'Admin':'Sales')+'</span><button class="b2" onclick="logout()">Keluar</button></header>';
+ if(ROLE==='admin'){$('#app').innerHTML=head+'<main><div class="c">Menu Admin (Upload Foto, Label, Kirim Vendor, Terima Vendor) dibuat di tahap berikutnya. Login admin sudah berfungsi.</div></main>';return}
+ $('#app').innerHTML=head+'<nav><button id="t1" class="on" onclick="tab(1)">Input Servisan</button><button id="t2" onclick="tab(2)">Antrean <b id="qn"></b></button></nav><main>'+
+ '<section id="p1"><div class="c"><label style="margin-top:0">Nama perusahaan</label><select id="pt" onchange="S.pt=this.value;chk()"></select>'+
+ '<label>Customer</label><input id="cq" placeholder="Ketik nama customer" oninput="cRes()" autocomplete="off"><div id="cr"></div><div id="ca" class="m"></div>'+
+ '<label>Penjual</label><select id="pj" onchange="S.pj=this.value;chk()"></select>'+
+ '<label>Foto nota pink konsumen</label><label class="b2" style="display:inline-block;margin:0 6px 0 0">Kamera<input type="file" accept="image/*" capture="environment" hidden onchange="pho(this)"></label><label class="b2" style="display:inline-block;margin:0">Galeri<input type="file" accept="image/*" hidden onchange="pho(this)"></label><img id="pv" hidden style="max-width:100%;max-height:200px;margin-top:8px;border-radius:8px"></div>'+
+ '<div class="c"><label style="margin-top:0">Tambah barang</label><input id="iq" placeholder="Cari kode atau nama barang" oninput="rItems()" autocomplete="off"><div id="ir"></div></div>'+
+ '<div class="c"><b>Keranjang</b> <span class="m" id="cn"></span><div id="cart"></div></div>'+
+ '<button id="sv" class="b" style="width:100%;padding:14px" onclick="save()" disabled>Simpan SM</button></section>'+
+ '<section id="p2" hidden></section></main>';
+ fillSel();rCart()}
+function tab(n){$('#p1').hidden=n!==1;$('#p2').hidden=n!==2;$('#t1').className=n===1?'on':'';$('#t2').className=n===2?'on':'';if(n===2)rQ()}
+function fillSel(){const f=(id,a,ph,v)=>{const e=$(id);v=e.value||v||'';e.innerHTML='<option value="">'+ph+'</option>'+a.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('')};
+ const L=D.perusahaan||[];if(!S.pt&&L.length===1)S.pt=L[0];f('#pt',L,'Pilih perusahaan',S.pt);f('#pj',D.penjuals||[],'Pilih penjual',S.pj);S.pt=$('#pt').value;S.pj=$('#pj').value;chk()}
+function chk(){$('#sv').disabled=!(S.c&&S.pj&&S.pt&&S.photo&&cart.length)}
+function cRes(){const q=$('#cq').value.toLowerCase().trim();S.c=null;$('#ca').textContent='';chk();
+ $('#cr').innerHTML=!q?'':D.customers.map((c,n)=>[c,n]).filter(a=>(a[0][0]+' '+a[0][1]).toLowerCase().includes(q)).slice(0,8).map(a=>'<div class="r" onclick="cPick('+a[1]+')"><div><b>'+esc(a[0][0])+'</b><div class="m">'+esc(a[0][1])+'</div></div></div>').join('')}
+function cPick(n){const c=D.customers[n];S.c=c;$('#cq').value=c[0];$('#cr').innerHTML='';$('#ca').textContent=c[1]||'Alamat belum diisi';if(c[2]){S.pj=c[2];[...$('#pj').options].forEach(o=>o.selected=o.value===c[2])}chk()}
+const shrink=f=>new Promise(ok=>{const r=new FileReader();r.onload=e=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.src=e.target.result};r.readAsDataURL(f)});
+async function pho(i){const f=i.files[0];if(!f)return;S.photo=await shrink(f);$('#pv').src=S.photo;$('#pv').hidden=false;chk()}
+function rItems(){const q=$('#iq').value.toLowerCase().trim();
+ $('#ir').innerHTML=!q?'':D.items.map((i,n)=>[i,n]).filter(a=>(a[0][0]+' '+a[0][1]).toLowerCase().includes(q)).slice(0,20).map(a=>'<div class="r"><div><b>'+esc(a[0][0])+'</b><div class="m">'+esc(a[0][1])+'</div></div><button class="b" onclick="add('+a[1]+')">Add</button></div>').join('')||'<div class="m">Tidak ditemukan.</div>'}
+function add(n){const k=D.items[n][0],m=cart.find(x=>x.k===k);m?m.q++:cart.push({k:k,q:1,t:''});$('#iq').value='';$('#ir').innerHTML='';rCart();toast(k+' masuk keranjang')}
+function rCart(){const d={};(D?D.items:[]).forEach(i=>d[i[0]]=i[1]);
+ $('#cart').innerHTML=cart.map((x,i)=>'<div class="r" style="flex-wrap:wrap"><div><b>'+esc(x.k)+'</b><div class="m">'+esc(d[x.k]||'')+'</div></div><div class="q"><button class="b2" onclick="cQ('+i+','+(x.q-1)+')">-</button><input type="number" inputmode="numeric" value="'+x.q+'" onchange="cQ('+i+',this.value)"><button class="b2" onclick="cQ('+i+','+(x.q+1)+')">+</button><button class="b2" onclick="cart.splice('+i+',1);rCart()">Hapus</button></div><input style="flex-basis:100%" placeholder="Keterangan rusak / SN" value="'+esc(x.t)+'" onchange="cart['+i+'].t=this.value.trim()"></div>').join('')||'<div class="m">Keranjang kosong.</div>';
+ $('#cn').textContent=cart.length+' item, '+cart.reduce((t,x)=>t+x.q,0)+' pcs';chk()}
+function cQ(i,v){cart[i].q=Math.max(1,Math.floor(+v||1));rCart()}
+function save(){if(!confirm('Simpan SM untuk '+S.c[0]+' ('+$('#cn').textContent+')?'))return;
+ enq('saveSM',[{customer:S.c[0],penjual:S.pj,photo:S.photo,perusahaan:S.pt,items:cart.map(x=>({kode:x.k,qty:x.q,ket:x.t}))}],'SM '+S.c[0]);
+ toast('Disimpan, dikirim di latar belakang.');S={c:null,pj:S.pj,pt:S.pt,photo:''};cart=[];$('#cq').value='';$('#ca').textContent='';$('#pv').hidden=true;rCart()}
+function rQ(){$('#p2').innerHTML=Q.map((j,i)=>'<div class="c"><b>'+esc(j.label)+'</b><div class="m">'+(j.st==='fail'?'DITOLAK: '+esc(j.err):'Menunggu dikirim')+'</div>'+(j.st==='fail'?'<button class="b2" onclick="Q['+i+'].st=\'wait\';kvs(\'q\',Q);pump()">Ulang</button> ':'')+'<button class="b2" onclick="Q.splice('+i+',1);kvs(\'q\',Q);bar()">Buang</button></div>').join('')||'<div class="c m">Tidak ada antrean. Semua sudah terkirim.</div>'}
+addEventListener('online',()=>{bar();pump();refresh()});addEventListener('offline',bar);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();pump()}});setInterval(()=>{if(!document.hidden){refresh();pump()}},60000);
+(async()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+ Q=(await kvg('q'))||[];const c=await kvg('boot');
+ if(PW&&c&&c.D){D=c.D;ROLE=c.ROLE;buildApp();bar();refresh();pump()}else if(PW){await refresh();D?buildApp():loginUI()}else loginUI()})();
+</script></body></html>
