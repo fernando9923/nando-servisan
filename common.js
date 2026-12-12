@@ -24,7 +24,7 @@ async function pump(){if(busy||!PW)return;busy=true;
 const queued=(fn,f)=>Q.some(j=>j.fn===fn&&j.st==='wait'&&f(j.args));
 function qBadge(){const w=Q.filter(x=>x.st==='wait').length,f=Q.filter(x=>x.st==='fail').length,n=$('#nq'),s=$('#qs');
  if(n)n.textContent=(w+f)||'';if(s)s.innerHTML=(navigator.onLine?'':'<i class="bi bi-wifi-off"></i> Offline ')+(w?'<i class="bi bi-cloud-arrow-up"></i> '+w+' menunggu ':'')+(f?'<span class="text-danger"><i class="bi bi-exclamation-triangle"></i> '+f+' gagal</span>':'');
- if($('#q')&&!$('#q').hidden)rQ();if(window.onQueue)onQueue()}
+ if($('#qpg')&&!$('#qpg').hidden)rQ();if(window.onQueue)onQueue()}
 function rQ(){const e=$('#qL');if(!e)return;e.innerHTML=Q.map((j,i)=>'<div class="itm"><div class="fw-semibold">'+esc(j.label)+'</div><div class="small '+(j.st==='fail'?'text-danger':'text-muted')+'">'+(j.st==='fail'?'DITOLAK: '+esc(j.err):'Menunggu dikirim')+'</div><div class="d-flex gap-2 mt-2">'+(j.st==='fail'?'<button class="btn btn-sm btn-primary" onclick="qRetry('+i+')">Ulang</button>':'')+'<button class="btn btn-sm btn-outline-danger" onclick="qDrop('+i+')">Buang</button></div></div>').join('')||'<div class="text-center text-muted py-4">Tidak ada antrean. Semua sudah terkirim.</div>'}
 const qRetry=i=>{Q[i].st='wait';kvs('q',Q);pump();qBadge()},qDrop=i=>{Q.splice(i,1);kvs('q',Q);qBadge()};
 /* ---- data awal (boot): dari cache dulu, diperbarui diam-diam ---- */

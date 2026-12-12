@@ -29,7 +29,7 @@ const UI=`<aside id="side"><div class="brand"><i class="bi bi-tools"></i><span c
  <div class="col-12 col-md-4"><select id="fs" class="form-select" onchange="rSM()"><option value="belum">Belum selesai</option><option value="sudah">Sudah diproses</option><option value="all">Semua</option></select></div></div>
  <div class="text-muted small mb-2" id="smC"></div><div class="scr"><div class="row row-cols-1 g-2" id="smL"></div></div></section>
 <section id="bp" hidden><input id="bq" class="form-control mb-2" placeholder="Cari nomor kiriman, customer, atau alamat" oninput="rBP()"><div class="text-muted small mb-2" id="bc"></div><div class="scr"><div class="row row-cols-1 g-2" id="bL"></div></div></section>
-<section id="q" hidden><div class="text-muted small mb-2">Simpan, edit, dan upload berjalan di latar belakang. Kalau offline, otomatis dikirim saat internet kembali.</div><div id="qL"></div></section>
+<section id="qpg" hidden><div class="text-muted small mb-2">Simpan, edit, dan upload berjalan di latar belakang. Kalau offline, otomatis dikirim saat internet kembali.</div><div id="qL"></div></section>
 </div></main>
 <div class="modal fade" id="md" tabindex="-1"><div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable"><div class="modal-content">
  <div class="modal-header"><div><h5 class="modal-title" id="mT"></h5><div class="text-muted small" id="mS"></div></div><button class="btn-close" data-bs-dismiss="modal"></button></div>
@@ -109,7 +109,7 @@ const T={in:'Input Servisan',kk:'Input Kiriman',sm:'List Servisan Belum Kirim',b
 function reset(){PT='';KJ='BKKP';$('#kj').value='BKKP';cart=[];S={c:null,pj:S.pj,photo:''};$('#cq').value='';$('#ca').textContent='';$('#pv').hidden=true;$('#pb').innerHTML=pickBtns('pho(this)','btn-outline-primary');rIn();step(1);setMode()}
 function setMode(){const kk=MODE==='kk';$('#fp').hidden=kk;$('#fpt').hidden=kk;$('#fkj').hidden=!kk;$('#fk').hidden=!kk;$('#up').textContent=kk?'Simpan '+KJ:'Upload SM';chk1()}
 function go(t){const w=t==='in'||t==='kk';if(w&&t!==MODE){if(cart.length&&!confirm('Keranjang akan dikosongkan. Lanjut?'))return;MODE=t;reset()}
- document.querySelectorAll('.nl').forEach(a=>a.classList.toggle('active',a.dataset.t===t));['in','sm','bp','q'].forEach(x=>$('#'+x).hidden=x!==(w?'in':t));$('#pt').textContent=T[t];document.body.classList.remove('so');if(t==='q')rQ();if(t==='sm')rSM();if(t==='bp')rBP()}
+ document.querySelectorAll('.nl').forEach(a=>a.classList.toggle('active',a.dataset.t===t));['in','sm','bp','qpg'].forEach(x=>$('#'+x).hidden=x!==(w?'in':(t==='q'?'qpg':t)));$('#pt').textContent=T[t];document.body.classList.remove('so');if(t==='q')rQ();if(t==='sm')rSM();if(t==='bp')rBP()}
 /* ---- List Kiriman ---- */
 function bpX(id){EXP.has(id)?EXP.delete(id):EXP.add(id);rBP()}
 function rBP(){const q=$('#bq').value.toLowerCase(),L=D.bkkp.filter(b=>(!q||(b.id+b.cust+b.alamat).toLowerCase().includes(q))&&!queued('saveSM',a=>a[0].linkBk===b.id));
