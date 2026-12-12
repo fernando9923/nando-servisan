@@ -7,6 +7,7 @@ const UI=`<aside id="side"><div class="brand"><i class="bi bi-shield-check"></i>
   <a class="nl" data-t="kl" title="List Kirim Vendor" onclick="go('kl')"><i class="bi bi-list-ul"></i><span class="lbl">List Kirim Vendor</span></a>
  </div>
  <a class="nl" data-t="tv" title="Terima Vendor" onclick="go('tv')"><i class="bi bi-box-arrow-in-down"></i><span class="lbl">Terima Vendor<small class="sub">(Barang kembali dari vendor)</small></span></a>
+ <a class="nl" data-t="pr" title="Printer Label" onclick="go('pr')"><i class="bi bi-printer"></i><span class="lbl">Printer Label<small class="sub">(Pengaturan &amp; tes cetak)</small></span></a>
  <a class="nl" data-t="q" title="Antrean kirim" onclick="go('q')"><i class="bi bi-cloud-arrow-up"></i><span class="lbl">Antrean<small class="sub">(Menunggu terkirim)</small></span><span class="badge rounded-pill lbl" id="nq"></span></a>
  <div class="side-ft"><div class="px-3 pb-1 small lbl" id="ver" style="opacity:.55"></div><div class="d-flex align-items-center gap-2 px-3 pb-2" title="Mode: Admin"><i class="bi bi-person-gear fs-5"></i><b class="lbl">Admin</b></div><a class="nl" title="Keluar" onclick="logout()"><i class="bi bi-box-arrow-left"></i><span class="lbl">Keluar</span></a></div>
 </aside>
@@ -45,6 +46,12 @@ const UI=`<aside id="side"><div class="brand"><i class="bi bi-shield-check"></i>
   <label class="form-label fw-semibold mt-3">Foto surat jalan dari vendor <span class="text-danger">*</span></label><div class="d-flex gap-2" id="tpb"></div><img id="tpv" class="img-fluid rounded mt-2" hidden style="max-height:200px"></div>
  <button id="tsv" class="btn btn-primary w-100" onclick="tSave()" disabled>Simpan Terima Vendor</button>
 </section>
+<section id="pr" hidden><div class="panel"><div class="fw-semibold mb-1">Printer label thermal (50 x 30 mm)</div><div class="small text-muted mb-3" id="prN">Belum tersambung.</div>
+ <button class="btn btn-primary w-100 mb-3" onclick="prPair()"><i class="bi bi-bluetooth"></i> Sambungkan printer Bluetooth</button>
+ <label class="form-label fw-semibold">Bahasa perintah</label><select id="plL" class="form-select mb-2"><option value="tspl">TSPL</option><option value="esc">ESC/POS</option></select>
+ <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="plI"><label class="form-check-label small" for="plI">Warna terbalik (aktifkan kalau hasil cetak hitam semua / kosong)</label></div>
+ <div class="d-flex gap-2"><button class="btn btn-outline-primary flex-fill" onclick="plSave(0)">Simpan</button><button class="btn btn-primary flex-fill" onclick="plSave(1)">Simpan &amp; tes cetak</button></div>
+ <div id="prS" class="small text-muted mt-2"></div><div class="small text-muted mt-3">Printer harus Bluetooth LE dan Chrome di Android. Kalau hasil tes tidak sesuai, ganti bahasa perintah atau warna terbalik lalu tes lagi.</div></div></section>
 <section id="qpg" hidden><div class="text-muted small mb-2">Simpan, edit, hapus, dan upload foto berjalan di latar belakang. Kalau offline, otomatis dikirim saat internet kembali.</div><div id="qL"></div></section>
 </div></main>
 <datalist id="dlc"></datalist>
@@ -56,8 +63,8 @@ const UI=`<aside id="side"><div class="brand"><i class="bi bi-shield-check"></i>
 <div class="modal fade" id="kp" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><div><h5 class="modal-title" id="kpT"></h5><div class="small text-muted" id="kpS"></div></div><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="kpB"></div><div class="modal-footer" id="kpF"></div></div></div></div>
 <div class="modal fade" id="sc" tabindex="-1" data-bs-backdrop="static"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Scan QR label</h5></div><div class="modal-body"><video id="scv" playsinline muted class="w-100 rounded bg-dark" style="max-height:45vh"></video><div id="scm" class="small text-muted mt-2">Arahkan kamera ke QR di label. Bisa scan berturut-turut.</div><div class="input-group mt-2"><input id="scx" class="form-control" placeholder="Atau ketik ID unit, mis. SM2001-1" onkeydown="if(event.key==='Enter')scManual()"><button class="btn btn-primary" onclick="scManual()">Add</button></div></div><div class="modal-footer"><button class="btn btn-light w-100" data-bs-dismiss="modal">Selesai</button></div></div></div></div>
 <div class="modal fade" id="lb" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><div><h5 class="modal-title" id="lbT"></h5><div class="small text-muted">Satu label per unit. Hapus centang untuk unit yang tidak perlu.</div></div><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="lbL" class="small text-muted">Menyiapkan unit...</div><div id="lbS" class="small text-muted mt-2"></div>
-<div id="lbC" class="itm mt-3" hidden><div class="small fw-semibold mb-2">Pengaturan printer label</div><select id="plL" class="form-select mb-2"><option value="tspl">Bahasa: TSPL</option><option value="esc">Bahasa: ESC/POS</option></select><div class="form-check"><input class="form-check-input" type="checkbox" id="plI"><label class="form-check-label small" for="plI">Warna terbalik (aktifkan kalau hasil cetak hitam semua / kosong)</label></div><button class="btn btn-sm btn-primary mt-2" onclick="plSave()">Simpan &amp; tes cetak</button></div></div>
-<div class="modal-footer"><button class="btn btn-outline-secondary me-auto" onclick="$('#lbC').hidden=!$('#lbC').hidden;plLoad()"><i class="bi bi-gear"></i> Printer</button><button class="btn btn-outline-primary" onclick="lbShare()">Bagikan gambar</button><button class="btn btn-primary" id="lbGo" onclick="lbGo()">Cetak</button></div></div></div></div>`;
+</div>
+<div class="modal-footer"><span class="small text-muted me-auto">Atur printer di menu Printer Label.</span><button class="btn btn-primary" id="lbGo" onclick="lbGo()">Cetak</button></div></div></div></div>`;
 let LS={sm:[],bk:[]},TAB='sm',PU=null,puM,UN=[],KC={v:'',a:'',ek:'',kl:'',items:[],units:[]},klim=30,kaid=null,kqMax=0,kqM,kdM,kpM,KD=null,KP=null,KL=[],TC={vendor:'',units:[],items:[],photo:''},SC=null,scM,lbM,LBL={sm:'',units:[],sel:{}},PRN=null,QRL=null,DT='sm',DL={sm:{rows:[],more:false},bk:{rows:[],more:false}};const desc={};
 const rusak=k=>(D.rusak&&D.rusak[k])||0;
 function init(){$('#app').innerHTML=UI;$('#tpb').innerHTML=pickBtns('tPho(this)','btn-outline-primary');$('#sc').addEventListener('hidden.bs.modal',scStop);verCheck(D);onData();qBadge();bgRefresh();pump();setInterval(()=>{if(!document.hidden)uLoad()},45000)}
@@ -66,8 +73,8 @@ function uLoad(){cread('unitActive',[],r=>{UN=r;if(!$('#tv').hidden)rTL()})}
 const aRef=()=>{if(!$('#ph').hidden)aList();if(!$('#dn').hidden)dLoad(true)};
 ['uploadFoto','deleteFoto','editBK','deleteSM','deleteBK'].forEach(f=>HOOK[f]=aRef);
 HOOK.editSM=r=>{if(r&&r.tt)enq('uploadTT',[r.tt.id,ttImage(r.tt)],'Tanda terima '+r.tt.id);aRef()};
-const TTL={ph:'Upload Foto',dn:'List Selesai',ki:'Input Kirim Vendor',kl:'List Kirim Vendor',tv:'Terima Vendor',q:'Antrean'};
-function go(t){document.querySelectorAll('.nl').forEach(a=>a.classList.toggle('active',a.dataset.t===t));['ph','dn','ki','kl','tv','q'].forEach(s=>$('#'+(s==='q'?'qpg':s)).hidden=s!==t);$('#pt').textContent=TTL[t];if(t==='ki'||t==='kl')kvSub(true);if(t==='kl')kList();if(t==='dn')dLoad(true);if(t==='ph')aList();if(t==='tv')rTV();if(t==='q')rQ();document.body.classList.remove('so')}
+const TTL={ph:'Upload Foto',dn:'List Selesai',ki:'Input Kirim Vendor',kl:'List Kirim Vendor',tv:'Terima Vendor',pr:'Printer Label',q:'Antrean'};
+function go(t){document.querySelectorAll('.nl').forEach(a=>a.classList.toggle('active',a.dataset.t===t));['ph','dn','ki','kl','tv','pr','q'].forEach(s=>$('#'+(s==='q'?'qpg':s)).hidden=s!==t);$('#pt').textContent=TTL[t];if(t==='ki'||t==='kl')kvSub(true);if(t==='kl')kList();if(t==='dn')dLoad(true);if(t==='ph')aList();if(t==='tv')rTV();if(t==='pr')plLoad();if(t==='q')rQ();document.body.classList.remove('so')}
 function kvSub(s){$('#kvsub').hidden=!s;$('#kvc').className='bi ms-auto lbl bi-chevron-'+(s?'up':'down')}
 function kvTog(){kvSub($('#kvsub').hidden)}
 /* ---- Upload Foto: daftar SM / BK, detail + upload + edit + hapus di popup ---- */
@@ -127,14 +134,14 @@ async function scOpen(cb){scM=scM||new bootstrap.Modal($('#sc'));SC={cb:cb,last:
   const bd=new BarcodeDetector({formats:['qr_code']});const me=SC;
   (async()=>{while(SC===me&&me.on){try{const r=await bd.detect(v);if(r.length){const c=r[0].rawValue;if(c!==me.last||Date.now()-me.t>2500){me.last=c;me.t=Date.now();scGot(c)}}}catch(e){}await new Promise(k=>setTimeout(k,250))}})()}
  catch(e){$('#scm').textContent='Kamera tidak bisa dibuka. Ketik ID unit di bawah.'}}
-function scGot(c){if(!SC)return;$('#scm').textContent=SC.cb(String(c).trim());if(navigator.vibrate)navigator.vibrate(60)}
+function scGot(c){if(!SC)return;$('#scm').textContent=SC.cb(String(c).trim().split('|')[0]);if(navigator.vibrate)navigator.vibrate(60)}
 function scManual(){const c=$('#scx').value.trim();$('#scx').value='';if(c)scGot(c)}
 function scStop(){if(SC){SC.on=false;if(SC.s)SC.s.getTracks().forEach(t=>t.stop())}SC=null}
 /* ---- label 50x30 mm: canvas 384x240 titik (203 dpi, area cetak 48 mm) ---- */
 function qrLoad(){return QRL||(QRL=new Promise((ok,no)=>{if(window.qrcode)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=ok;s.onerror=()=>{QRL=null;no(new Error('Library QR belum termuat. Sambungkan internet sekali, lalu coba lagi.'))};document.head.appendChild(s)}))}
 function labelCanvas(u){const c=document.createElement('canvas');c.width=384;c.height=240;const x=c.getContext('2d'),F='Arial,Helvetica,sans-serif';x.fillStyle='#fff';x.fillRect(0,0,384,240);x.fillStyle='#000';x.textBaseline='top';
  const wr=(t,w,f,mx)=>{x.font=f;const o=[];let ln='';String(t||'').split(/\s+/).filter(Boolean).forEach(wd=>{const t2=ln?ln+' '+wd:wd;if(x.measureText(t2).width<=w)ln=t2;else{if(ln)o.push(ln);ln=wd}});if(ln)o.push(ln);if(o.length>mx){o.length=mx;o[mx-1]=o[mx-1].slice(0,-1)+'\u2026'}return o};
- const qr=qrcode(0,'M');qr.addData(u.id);qr.make();const n=qr.getModuleCount(),m=Math.max(2,Math.floor(138/n)),sz=m*n,ox=384-sz-8,oy=32;
+ const qr=qrcode(0,'M');qr.addData([u.id,u.kode||'',u.sn||''].map(x=>String(x).replace(/\|/g,'/')).join('|'));qr.make();const n=qr.getModuleCount(),m=Math.max(2,Math.floor(138/n)),sz=m*n,ox=384-sz-8,oy=32;
  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(qr.isDark(r,k))x.fillRect(ox+k*m,oy+r*m,m,m);
  const t0=wr(u.pt,376,'bold 20px '+F,1)[0]||'';x.font='bold 20px '+F;x.fillText(t0,4,4);
  let y=32;const W=ox-14;[[u.cust,'bold 22px '+F,2,25],[u.desk,'20px '+F,2,23],[u.sn?'SN: '+u.sn:'','bold 24px '+F,2,28]].forEach(a=>wr(a[0],W,a[1],a[2]).forEach(t=>{x.font=a[1];x.fillText(t,4,y);y+=a[3]}));
@@ -145,24 +152,24 @@ function labelBytes(u){const d=labelCanvas(u).getContext('2d').getImageData(0,0,
  if(P.inv)for(let i=0;i<b.length;i++)b[i]^=255;
  return P.lang==='tspl'?cat(te('SIZE 50 mm,30 mm\r\nGAP 2 mm,0 mm\r\nDENSITY 10\r\nCLS\r\nBITMAP 8,0,48,240,0,'),b,te('\r\nPRINT 1,1\r\n')):cat(new Uint8Array([0x1d,0x76,0x30,0,48,0,240,0]),b,new Uint8Array([0x1d,0x0c]))}
 const PSV=['000018f0-0000-1000-8000-00805f9b34fb','0000ff00-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ae00-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb'];
-async function prConn(){if(PRN&&PRN.dev.gatt.connected)return PRN.ch;if(!navigator.bluetooth)throw new Error('Browser ini tidak mendukung Bluetooth. Gunakan Chrome di Android, atau pakai tombol Bagikan gambar.');
+async function prConn(){if(PRN&&PRN.dev.gatt.connected)return PRN.ch;if(!navigator.bluetooth)throw new Error('Browser ini tidak mendukung Bluetooth. Gunakan Chrome di Android.');
  const dev=PRN?PRN.dev:await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:PSV}),g=await dev.gatt.connect();let ch=null;
  for(const sv of await g.getPrimaryServices()){for(const c of await sv.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){ch=c;break}}if(ch)break}
- if(!ch)throw new Error('Printer tidak menyediakan jalur tulis Bluetooth LE (mungkin Bluetooth Classic). Pakai tombol Bagikan gambar.');PRN={dev:dev,ch:ch};return ch}
+ if(!ch)throw new Error('Printer tidak menyediakan jalur tulis Bluetooth LE (mungkin Bluetooth Classic).');PRN={dev:dev,ch:ch};return ch}
 async function prSend(by){const ch=await prConn();for(let i=0;i<by.length;i+=100){const p=by.slice(i,i+100);ch.properties.writeWithoutResponse?await ch.writeValueWithoutResponse(p):await ch.writeValue(p);await new Promise(k=>setTimeout(k,15))}}
-async function prPrint(us){await prConn();await qrLoad();for(let i=0;i<us.length;i++){$('#lbS').textContent='Mencetak '+(i+1)+' dari '+us.length+'...';await prSend(labelBytes(us[i]));await new Promise(k=>setTimeout(k,400))}}
-function lbOpen(){const sm=PU.o.id;LBL={sm:sm,units:[],sel:{}};lbM=lbM||new bootstrap.Modal($('#lb'));$('#lbT').textContent='Cetak label '+sm;$('#lbL').textContent='Menyiapkan unit...';$('#lbS').textContent='';$('#lbC').hidden=true;$('#lbGo').disabled=true;
+async function prPrint(us){await prConn();await qrLoad();for(let i=0;i<us.length;i++){prMsg('Mencetak '+(i+1)+' dari '+us.length+'...');await prSend(labelBytes(us[i]));await new Promise(k=>setTimeout(k,400))}}
+function lbOpen(){const sm=PU.o.id;LBL={sm:sm,units:[],sel:{}};lbM=lbM||new bootstrap.Modal($('#lb'));$('#lbT').textContent='Cetak label '+sm;$('#lbL').textContent='Menyiapkan unit...';$('#lbS').textContent='';$('#lbGo').disabled=true;
  const el=$('#pu');el.addEventListener('hidden.bs.modal',()=>lbM.show(),{once:true});puM.hide();
  cread('unitList',[sm],r=>{LBL.units=r;r.forEach(u=>{if(LBL.sel[u.id]===undefined)LBL.sel[u.id]=true});UN=UN.filter(x=>x.sm!==sm).concat(r.filter(u=>u.st!=='SELESAI'));rLB()})}
 function rLB(){$('#lbL').innerHTML=LBL.units.map(u=>'<label class="itm d-flex align-items-center gap-2 mb-1"><input type="checkbox" class="form-check-input mt-0"'+(LBL.sel[u.id]?' checked':'')+' onchange="LBL.sel[\''+u.id+'\']=this.checked;rLB()"><div><b>'+u.id+'</b> '+esc(u.kode)+'<div class="small text-muted">'+esc(u.desk)+(u.sn?' | SN '+esc(u.sn):' | SN kosong')+' | '+u.st+'</div></div></label>').join('')||'Tidak ada unit.';
  const n=LBL.units.filter(u=>LBL.sel[u.id]).length;$('#lbGo').textContent='Cetak ('+n+')';$('#lbGo').disabled=!n}
 const lbSel=()=>LBL.units.filter(u=>LBL.sel[u.id]);
-async function lbGo(){try{await prPrint(lbSel());$('#lbS').textContent='Selesai dicetak.'}catch(e){$('#lbS').textContent=e.message}}
-async function lbShare(){try{await qrLoad();const fs=lbSel().map(u=>{const d=labelCanvas(u).toDataURL('image/png');return new File([Uint8Array.from(atob(d.split(',')[1]),c=>c.charCodeAt(0))],u.id+'.png',{type:'image/png'})});
- if(navigator.canShare&&navigator.canShare({files:fs}))await navigator.share({files:fs,title:'Label '+LBL.sm});else toast('Share tidak didukung di browser ini.')}catch(e){if(!e||e.name!=='AbortError')toast(e.message)}}
-function plLoad(){const P=prSet();$('#plL').value=P.lang;$('#plI').checked=!!P.inv}
-async function plSave(){localStorage.setItem('nt_pl',JSON.stringify({lang:$('#plL').value,inv:$('#plI').checked}));
- try{await prPrint([{id:'TES-1',no:1,of:1,pt:'NT SERVISAN',cust:'Customer Contoh',desk:'Nama barang contoh panjang',sn:'SN12345'}]);$('#lbS').textContent='Tes terkirim ke printer. Kalau hasilnya salah, ganti bahasa atau warna terbalik lalu tes lagi.'}catch(e){$('#lbS').textContent=e.message}}
+async function lbGo(){try{await prPrint(lbSel());prMsg('Selesai dicetak.')}catch(e){prMsg(e.message)}}
+const prMsg=t=>{const e=(!$('#pr').hidden?$('#prS'):$('#lbS'));if(e)e.textContent=t};
+function plLoad(){const P=prSet();$('#plL').value=P.lang;$('#plI').checked=!!P.inv;$('#prN').textContent=PRN&&PRN.dev?'Tersambung: '+(PRN.dev.name||'printer'):'Belum tersambung. Tekan tombol di bawah untuk memilih printer.'}
+async function prPair(){try{PRN=null;await prConn();plLoad();prMsg('Printer tersambung.')}catch(e){prMsg(e.message)}}
+async function plSave(t){localStorage.setItem('nt_pl',JSON.stringify({lang:$('#plL').value,inv:$('#plI').checked}));if(!t)return prMsg('Pengaturan disimpan.');
+ try{await prPrint([{id:'TES-1',kode:'KODE-CONTOH',sn:'SN12345',no:1,of:1,pt:'NT SERVISAN',cust:'Customer Contoh',desk:'Nama barang contoh panjang'}]);plLoad();prMsg('Tes terkirim ke printer. Kalau hasilnya salah, ganti bahasa atau warna terbalik lalu tes lagi.')}catch(e){prMsg(e.message)}}
 /* ---- Input Kirim Vendor ---- */
 const kinCart=k=>KC.items.filter(x=>x.k===k).reduce((t,x)=>t+x.q,0)+KC.units.filter(u=>u.kode===k).length;
 function kInit(){const v=$('#kv_v').value||KC.v;$('#kv_v').innerHTML='<option value="">Pilih vendor</option>'+D.vendors.map(x=>'<option value="'+esc(x.n)+'"'+(x.n===v?' selected':'')+'>'+esc(x.n)+'</option>').join('');kVen()}

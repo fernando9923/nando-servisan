@@ -47,7 +47,7 @@ const UI=`<aside id="side"><div class="brand"><i class="bi bi-tools"></i><span c
 let plan=[],cur=null,modal,lastP='',spB=null,spP='',spM,shM,PDF=null,eb=null,ebM;const desc={},EXP=new Set();
 const bagus=k=>D.bagus?Math.max(0,D.bagus[k]||0):Infinity,LB={belum:'Belum diproses',sebagian:'Sebagian',sudah:'Sudah diproses'};
 function init(){$('#app').innerHTML=UI;$('#pb').innerHTML=pickBtns('pho(this)','btn-outline-primary');onData();setMode();verCheck(D);qBadge();bgRefresh();pump()}
-function onData(){D.items.forEach(i=>desc[i[0]]=i[1]);$('#n1').textContent=D.sms.filter(s=>s.status!=='sudah').length||'';rSM();rBP();rIn()}
+function onData(){D.items.forEach(i=>desc[i[0]]=i[1]);if(!D.bagus&&!onData.w){onData.w=1;toast('Sheet stokAccurate belum ada, stok bagus tidak dicek.')}$('#n1').textContent=D.sms.filter(s=>s.status!=='sudah').length||'';rSM();rBP();rIn()}
 function onQueue(){if(!D)return;if(!$('#sm').hidden)rSM();if(!$('#bp').hidden)rBP()}
 /* ---- Servisan ---- */
 function rSM(){const q=$('#q').value.toLowerCase(),f=$('#fs').value;
@@ -106,7 +106,7 @@ function up(){const kk=MODE==='kk';if(!confirm((kk?'Simpan '+KJ:'Upload SM')+' u
  toast((kk?KJ:'SM')+' disimpan, dikirim di latar belakang.');reset()}
 function kjSet(v){if(v===KJ)return;if(cart.length&&!confirm('Keranjang akan dikosongkan karena jenis kiriman berubah. Lanjut?')){$('#kj').value=KJ;return}KJ=v;cart=[];setMode()}
 const T={in:'Input Servisan',kk:'Input Kiriman',sm:'List Servisan Belum Kirim',bp:'List Kiriman (Tunggu Barang Rusak)',q:'Antrean'};
-function reset(){PT='';KJ='BKKP';$('#kj').value='BKKP';cart=[];S={c:null,pj:S.pj,photo:''};$('#cq').value='';$('#ca').textContent='';$('#pv').hidden=true;$('#pb').innerHTML=pickBtns('pho(this)','btn-outline-primary');rIn();step(1);setMode()}
+function reset(){PT='';KJ='BKKP';$('#kj').value='BKKP';cart=[];S={c:null,pj:'',photo:''};$('#cq').value='';$('#ca').textContent='';$('#pv').hidden=true;$('#pb').innerHTML=pickBtns('pho(this)','btn-outline-primary');rIn();step(1);setMode()}
 function setMode(){const kk=MODE==='kk';$('#fp').hidden=kk;$('#fpt').hidden=kk;$('#fkj').hidden=!kk;$('#fk').hidden=!kk;$('#up').textContent=kk?'Simpan '+KJ:'Upload SM';chk1()}
 function go(t){const w=t==='in'||t==='kk';if(w&&t!==MODE){if(cart.length&&!confirm('Keranjang akan dikosongkan. Lanjut?'))return;MODE=t;reset()}
  document.querySelectorAll('.nl').forEach(a=>a.classList.toggle('active',a.dataset.t===t));['in','sm','bp','qpg'].forEach(x=>$('#'+x).hidden=x!==(w?'in':(t==='q'?'qpg':t)));$('#pt').textContent=T[t];document.body.classList.remove('so');if(t==='q')rQ();if(t==='sm')rSM();if(t==='bp')rBP()}
