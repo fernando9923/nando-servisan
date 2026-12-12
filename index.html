@@ -1,86 +1,51 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2d4636">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><title>NT SERVICE PWA</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <style>
-:root{--g9:#2d4636;--g5:#5d8a6b;--g1:#e4eee6;--bg:#f1f5f1;--ink:#1f2a24;--mut:#6a7a70}
-@media(prefers-color-scheme:dark){:root{--bg:#161d18;--ink:#e6eee8;--g1:#26382c;--mut:#9db0a3}.c,input,select,button.b2{background:#1f2a24;color:var(--ink)}}
-*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--g9);color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center}header b{flex:1}
-nav{display:flex;overflow-x:auto;background:var(--g1)}nav button{flex:1;white-space:nowrap;border:0;background:none;padding:12px;font:inherit;color:var(--ink)}nav .on{border-bottom:3px solid var(--g5);font-weight:700}
-main{padding:12px;max-width:640px;margin:auto}.c{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #0002}
-label{display:block;font-weight:600;margin:10px 0 4px}input,select{width:100%;padding:10px;border:1px solid #c8d4cb;border-radius:8px;font:inherit}
-button{font:inherit}.b{background:var(--g5);color:#fff;border:0;border-radius:8px;padding:10px 14px}.b:disabled{opacity:.45}.b2{border:1px solid #c8d4cb;background:#fff;border-radius:8px;padding:8px 12px}
-.r{padding:9px 6px;border-bottom:1px solid #dfe8e0;display:flex;gap:8px;align-items:center}.r>div{flex:1;min-width:0}.m{color:var(--mut);font-size:13px}
-#bar{position:sticky;top:0;z-index:5;background:#d9923b;color:#fff;padding:6px 12px;font-size:13px;text-align:center}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;max-width:92vw;display:none;z-index:9}
-.q{display:flex;gap:6px;align-items:center}.q input{width:64px;text-align:center}[hidden]{display:none!important}
+:root{--s9:#2d4636;--s7:#46664f;--s5:#5d8a6b;--s3:#a9c4b0;--s1:#e4eee6;--bg:#f1f5f1;--ink:#1f2a24}
+body{background:var(--bg);color:var(--ink);font-size:15px}
+.btn-primary{--bs-btn-bg:var(--s5);--bs-btn-border-color:var(--s5);--bs-btn-hover-bg:var(--s7);--bs-btn-hover-border-color:var(--s7);--bs-btn-active-bg:var(--s9);--bs-btn-active-border-color:var(--s9);--bs-btn-disabled-bg:var(--s5);--bs-btn-disabled-border-color:var(--s5)}
+.form-control:focus,.form-select:focus{border-color:var(--s5);box-shadow:0 0 0 .2rem rgba(93,138,107,.2)}
+#side{position:fixed;inset:0 auto 0 0;width:240px;background:var(--s9);color:#d5e4d9;z-index:1040;transition:width .2s,transform .2s;display:flex;flex-direction:column;overflow:hidden}
+.brand{padding:18px 20px;font-weight:700;font-size:18px;white-space:nowrap;color:#fff}.brand i{margin-right:12px;color:var(--s3)}
+.nl{display:flex;align-items:center;gap:12px;margin:2px 10px;padding:11px 12px;border-radius:10px;color:#d5e4d9;cursor:pointer;white-space:nowrap}
+.nl:hover{background:rgba(255,255,255,.08)}.nl.active{background:var(--s1);color:var(--s9);font-weight:600}.nl i{font-size:18px}.nl .badge{margin-left:auto;background:#d9923b!important}
+main{margin-left:240px;transition:margin .2s}body.sc main{margin-left:68px}body.sc #side{width:68px}body.sc .lbl{display:none}
+#ov{display:none;position:fixed;inset:0;background:rgba(20,30,24,.5);z-index:1039}
+.top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid #dfe8e0;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:18px;margin:0;font-weight:650;flex:1}
+.pg{padding:14px;max-width:1100px;margin:0 auto}
+.sm,.itm{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(40,70,50,.1)}
+.sm{cursor:pointer;border-left:5px solid var(--s5);height:100%}.sm:active{background:var(--s1)}
+.st-belum{border-left-color:#d9923b}.st-sebagian{border-left-color:#b58a2e}
+.addr{color:#6a7a70;font-size:13px;font-weight:400}.meta{color:#6a7a70;font-size:13px;margin-top:4px}
+.bd{font-size:12px;padding:3px 9px;border-radius:99px;white-space:nowrap;font-weight:600}
+.b-belum{background:#fbeedb;color:#8a5a14}.b-sebagian{background:#f3ecd2;color:#6d5410}.b-sudah{background:var(--s1);color:#2e5a3d}
+.itm{margin-bottom:10px;border:1px solid #e1eae3;box-shadow:none}
+.chip{font-size:12px;padding:2px 8px;border-radius:99px;background:#eef2ee;color:#4a5a50;font-weight:600}.chip.g{background:var(--s1);color:#2e5a3d}.chip.r{background:#fbe3df;color:#9b2c20}
+.panel{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(40,70,50,.1)}
+.modal-header{background:var(--s1);border:0}
+.pc{background:#fff;border-radius:14px;padding:12px;height:100%;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(40,70,50,.1);border:2px solid transparent}.pc.on{border-color:var(--s3)}
+@media(max-width:991.98px){#side{transform:translateX(-100%);width:260px}body.so #side{transform:none}body.so #ov{display:block}main,body.sc main{margin-left:0}body.sc #side{width:260px}body.sc .lbl{display:inline}}
+.ov{position:fixed;inset:0;z-index:3000;background:var(--s9);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:20px}
+.lgb{background:#fff;color:var(--ink);border-radius:16px;padding:24px;width:min(92vw,340px)}
+.btn-sm.btn-primary{--bs-btn-padding-y:.4rem}.scr{max-height:calc(100vh - 235px);max-height:calc(100dvh - 235px);overflow-y:auto;overscroll-behavior:contain}
+.scr.s2{max-height:calc(100vh - 340px);max-height:calc(100dvh - 340px)}.scr.s3{max-height:calc(100vh - 300px);max-height:calc(100dvh - 300px)}
+#s2,#s3,#k2,#k3{height:calc(100vh - 92px);height:calc(100dvh - 92px);display:flex;flex-direction:column}
+#s2 .scr,#s3 .scr,#k2 .scr,#k3 .scr{flex:1;min-height:0;max-height:none}
+.sub{display:block;font-size:11px;opacity:.7;font-weight:400;line-height:1.2}
+.side-ft{margin-top:auto;padding:10px 0 14px;border-top:1px solid rgba(255,255,255,.12)}
+.pc.sl{flex-direction:row;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;height:auto;border-width:1px}
+.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nl,.nl:hover{text-decoration:none}body.sc #kvsub{padding-left:0!important}
+.sm.wait{border-left-color:#9aa8bd}.ln{height:1.4em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sm .ln{min-width:0}
 </style></head><body>
-<div id="bar" hidden></div><div id="app"></div><div id="toast"></div>
-<script>
-const API='https://script.google.com/macros/s/AKfycbzibYnRS-Bujv49S92xrykt6zZxG7vMRjJBB0DAaBVbADZYh4qduizitbnEler7BNM6xA/exec';
-const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/* penyimpanan lokal (IndexedDB) */
-const db=new Promise((ok,no)=>{const r=indexedDB.open('nt',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=no});
-const kvg=async k=>{const d=await db;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})};
-const kvs=async(k,v)=>{const d=await db;return new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok()})};
-let PW=localStorage.getItem('nt_pw')||'',ROLE='',D=null,Q=[],busy=false,S={c:null,pj:'',pt:'',photo:''},cart=[];
-const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',4500)};
-async function post(b){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}),j=await r.json();if(!j.ok)throw Object.assign(new Error(j.error||'Gagal'),{srv:1});return j}
-/* ---- antrean: semua aksi dikirim berurutan di latar belakang, diulang kalau offline ---- */
-async function enq(fn,args,label){Q.push({rid:crypto.randomUUID(),fn:fn,args:args,label:label,st:'wait'});await kvs('q',Q);bar();pump()}
-async function pump(){if(busy)return;busy=true;
- for(;;){const j=Q.find(x=>x.st==='wait');if(!j)break;
-  try{const r=await post({action:'pwa_call',pw:PW,fn:j.fn,args:j.args,rid:j.rid});Q=Q.filter(x=>x!==j);await kvs('q',Q);toast(j.label+' terkirim'+(r.result&&r.result.id?': '+r.result.id:''));try{if(HOOK[j.fn])HOOK[j.fn](r.result)}catch(x){}refresh()}
-  catch(e){if(e.srv){j.st='fail';j.err=e.message;await kvs('q',Q);toast(j.label+' DITOLAK: '+e.message)}else break}
-  bar()}
- busy=false;bar();if(Q.some(x=>x.st==='wait'))setTimeout(pump,8000)}
-function bar(){const w=Q.filter(x=>x.st==='wait').length,f=Q.filter(x=>x.st==='fail').length,b=$('#bar');if(!b)return;
- b.hidden=!(w||f||!navigator.onLine);b.textContent=(navigator.onLine?'':'Offline. ')+(w?w+' menunggu dikirim. ':'')+(f?f+' gagal (buka Antrean).':'');
- const n=$('#qn');if(n)n.textContent=(w+f)||'';if($('#p2')&&!$('#p2').hidden)rQ();if(window.rLists)rLists()}
-/* ---- data: tampil dari cache dulu, diperbarui diam-diam ---- */
-async function refresh(){if(!PW)return;try{const j=await post({action:'pwa_boot',pw:PW});D=j.data;ROLE=j.role;await kvs('boot',{D:D,ROLE:ROLE});if($('#p1')){fillSel();if(window.rLists)rLists()}}catch(e){if(e.srv&&/Password/.test(e.message))logout()}}
-function logout(){localStorage.removeItem('nt_pw');kvs('boot',null);location.reload()}
-function loginUI(){$('#app').innerHTML='<main><div class="c" style="margin-top:20vh"><h3 style="margin-top:0">NT SERVICE PWA</h3><input id="pw" type="password" placeholder="Password" onkeydown="if(event.key===\'Enter\')login()"><button class="b" style="width:100%;margin-top:10px" onclick="login()">Masuk</button><div id="le" style="color:#b3261e;margin-top:8px"></div></div></main>'}
-async function login(){const p=$('#pw').value;$('#le').textContent='Memeriksa...';try{const j=await post({action:'pwa_boot',pw:p});PW=p;localStorage.setItem('nt_pw',p);D=j.data;ROLE=j.role;await kvs('boot',{D:D,ROLE:ROLE});buildApp()}catch(e){$('#le').textContent=e.srv?e.message:'Tidak ada koneksi.'}}
-/* ---- kerangka ---- */
-function buildApp(){
- const head='<header><b>NT SERVICE</b><span>'+(ROLE==='admin'?'Admin':'Sales')+'</span><button class="b2" onclick="logout()">Keluar</button></header>';
- if(ROLE==='admin'){buildAdmin();return}
- $('#app').innerHTML=head+'<nav><button id="tin" class="on" onclick="tab(\'in\')">Input Servisan</button><button id="tkk" onclick="tab(\'kk\')">Input Kiriman</button><button id="tsm" onclick="tab(\'sm\')">List Servisan</button><button id="tbp" onclick="tab(\'bp\')">List Kiriman</button><button id="tq" onclick="tab(\'q\')">Antrean <b id="qn"></b></button></nav><main>'+
- '<section id="p1"><div class="c"><div id="kkf" hidden><label style="margin-top:0">Jenis kiriman</label><select id="kj" onchange="kjSet(this.value)"><option value="BKKP">BKKP - Kirim barang pengganti (barang baru dulu)</option><option value="BKRD">BKRD - Retur duit / potong nota dulu</option></select><label>Pengirim</label><select id="kpg" onchange="chk()"></select><label>Barang rusak</label><select id="kbr" onchange="chk()"></select></div><div id="fpt"><label style="margin-top:0">Nama perusahaan</label><select id="pt" onchange="S.pt=this.value;chk()"></select></div>'+
- '<label>Customer</label><input id="cq" placeholder="Ketik nama customer" oninput="cRes()" autocomplete="off"><div id="cr"></div><div id="ca" class="m"></div>'+
- '<label>Penjual</label><select id="pj" onchange="S.pj=this.value;chk()"></select>'+
- '<div id="fph"><label>Foto nota pink konsumen</label><label class="b2" style="display:inline-block;margin:0 6px 0 0">Kamera<input type="file" accept="image/*" capture="environment" hidden onchange="pho(this)"></label><label class="b2" style="display:inline-block;margin:0">Galeri<input type="file" accept="image/*" hidden onchange="pho(this)"></label><img id="pv" hidden style="max-width:100%;max-height:200px;margin-top:8px;border-radius:8px"></div></div>'+
- '<div class="c"><label style="margin-top:0">Tambah barang</label><input id="iq" placeholder="Cari kode atau nama barang" oninput="rItems()" autocomplete="off"><div id="ir"></div></div>'+
- '<div class="c"><b>Keranjang</b> <span class="m" id="cn"></span><div id="cart"></div></div>'+
- '<button id="sv" class="b" style="width:100%;padding:14px" onclick="save()" disabled>Simpan SM</button></section>'+
- '<section id="psm" hidden><input id="sq" placeholder="Cari customer, alamat, penjual, atau nomor SM" oninput="rSM()" style="margin-bottom:8px"><select id="sf" onchange="rSM()" style="margin-bottom:8px"><option value="belum">Belum selesai</option><option value="sudah">Sudah diproses</option><option value="all">Semua</option></select><div id="sl"></div></section>'+
- '<section id="pbp" hidden><input id="bq" placeholder="Cari nomor kiriman, customer, atau alamat" oninput="rBP()" style="margin-bottom:8px"><div class="m" id="bc" style="margin-bottom:8px"></div><div id="bl"></div></section>'+
- '<section id="p2" hidden></section></main>';
- fillSel();rCart()}
-function tab(n){$('#p1').hidden=n!==1;$('#p2').hidden=n!==2;$('#t1').className=n===1?'on':'';$('#t2').className=n===2?'on':'';if(n===2)rQ()}
-function fillSel(){const f=(id,a,ph,v)=>{const e=$(id);v=e.value||v||'';e.innerHTML='<option value="">'+ph+'</option>'+a.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('')};
- const L=D.perusahaan||[];if(!S.pt&&L.length===1)S.pt=L[0];f('#pt',L,'Pilih perusahaan',S.pt);f('#pj',D.penjuals||[],'Pilih penjual',S.pj);S.pt=$('#pt').value;S.pj=$('#pj').value;chk()}
-function chk(){$('#sv').disabled=!(S.c&&S.pj&&S.pt&&S.photo&&cart.length)}
-function cRes(){const q=$('#cq').value.toLowerCase().trim();S.c=null;$('#ca').textContent='';chk();
- $('#cr').innerHTML=!q?'':D.customers.map((c,n)=>[c,n]).filter(a=>(a[0][0]+' '+a[0][1]).toLowerCase().includes(q)).slice(0,8).map(a=>'<div class="r" onclick="cPick('+a[1]+')"><div><b>'+esc(a[0][0])+'</b><div class="m">'+esc(a[0][1])+'</div></div></div>').join('')}
-function cPick(n){const c=D.customers[n];S.c=c;$('#cq').value=c[0];$('#cr').innerHTML='';$('#ca').textContent=c[1]||'Alamat belum diisi';if(c[2]){S.pj=c[2];[...$('#pj').options].forEach(o=>o.selected=o.value===c[2])}chk()}
-const shrink=f=>new Promise(ok=>{const r=new FileReader();r.onload=e=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.src=e.target.result};r.readAsDataURL(f)});
-async function pho(i){const f=i.files[0];if(!f)return;S.photo=await shrink(f);$('#pv').src=S.photo;$('#pv').hidden=false;chk()}
-function rItems(){const q=$('#iq').value.toLowerCase().trim();
- $('#ir').innerHTML=!q?'':D.items.map((i,n)=>[i,n]).filter(a=>(a[0][0]+' '+a[0][1]).toLowerCase().includes(q)).slice(0,20).map(a=>'<div class="r"><div><b>'+esc(a[0][0])+'</b><div class="m">'+esc(a[0][1])+'</div></div><button class="b" onclick="add('+a[1]+')">Add</button></div>').join('')||'<div class="m">Tidak ditemukan.</div>'}
-function add(n){const k=D.items[n][0],m=cart.find(x=>x.k===k);m?m.q++:cart.push({k:k,q:1,t:''});$('#iq').value='';$('#ir').innerHTML='';rCart();toast(k+' masuk keranjang')}
-function rCart(){const d={};(D?D.items:[]).forEach(i=>d[i[0]]=i[1]);
- $('#cart').innerHTML=cart.map((x,i)=>'<div class="r" style="flex-wrap:wrap"><div><b>'+esc(x.k)+'</b><div class="m">'+esc(d[x.k]||'')+'</div></div><div class="q"><button class="b2" onclick="cQ('+i+','+(x.q-1)+')">-</button><input type="number" inputmode="numeric" value="'+x.q+'" onchange="cQ('+i+',this.value)"><button class="b2" onclick="cQ('+i+','+(x.q+1)+')">+</button><button class="b2" onclick="cart.splice('+i+',1);rCart()">Hapus</button></div><input style="flex-basis:100%" placeholder="Keterangan rusak / SN" value="'+esc(x.t)+'" onchange="cart['+i+'].t=this.value.trim()"></div>').join('')||'<div class="m">Keranjang kosong.</div>';
- $('#cn').textContent=cart.length+' item, '+cart.reduce((t,x)=>t+x.q,0)+' pcs';chk()}
-function cQ(i,v){cart[i].q=Math.max(1,Math.floor(+v||1));rCart()}
-function save(){if(!confirm('Simpan SM untuk '+S.c[0]+' ('+$('#cn').textContent+')?'))return;
- enq('saveSM',[{customer:S.c[0],penjual:S.pj,photo:S.photo,perusahaan:S.pt,items:cart.map(x=>({kode:x.k,qty:x.q,ket:x.t}))}],'SM '+S.c[0]);
- toast('Disimpan, dikirim di latar belakang.');S={c:null,pj:S.pj,pt:S.pt,photo:''};cart=[];$('#cq').value='';$('#ca').textContent='';$('#pv').hidden=true;rCart()}
-function rQ(){$('#p2').innerHTML=Q.map((j,i)=>'<div class="c"><b>'+esc(j.label)+'</b><div class="m">'+(j.st==='fail'?'DITOLAK: '+esc(j.err):'Menunggu dikirim')+'</div>'+(j.st==='fail'?'<button class="b2" onclick="Q['+i+'].st=\'wait\';kvs(\'q\',Q);pump()">Ulang</button> ':'')+'<button class="b2" onclick="Q.splice('+i+',1);kvs(\'q\',Q);bar()">Buang</button></div>').join('')||'<div class="c m">Tidak ada antrean. Semua sudah terkirim.</div>'}
-addEventListener('online',()=>{bar();pump();refresh()});addEventListener('offline',bar);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();pump()}});setInterval(()=>{if(!document.hidden){refresh();pump()}},60000);
-addEventListener('DOMContentLoaded',async()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
- Q=(await kvg('q'))||[];const c=await kvg('boot');
- if(PW&&c&&c.D){D=c.D;ROLE=c.ROLE;buildApp();bar();refresh();pump()}else if(PW){await refresh();D?buildApp():loginUI()}else loginUI()});
-</script><script src="sales.js"></script><script src="admin.js"></script><script src="vendor.js"></script></body></html>
+<div id="verw" hidden style="position:fixed;top:0;left:0;right:0;z-index:2500;background:#b3261e;color:#fff;padding:8px 12px;font-size:13px;text-align:center"></div>
+<div id="lg" class="ov"><div class="lgb"><h4 class="mb-3"><i class="bi bi-tools text-success"></i> NT SERVICE</h4><input id="pw" type="password" class="form-control" placeholder="Password" onkeydown="if(event.key==='Enter')login()"><button class="btn btn-primary w-100 mt-2" onclick="login()">Masuk</button><div id="le" class="text-danger small mt-2"></div></div></div>
+<div id="ov" onclick="side()"></div>
+<div class="position-fixed start-50 translate-middle-x p-2" style="top:66px;z-index:3100;width:min(94vw,440px);pointer-events:none"><div id="toast" class="alert alert-dark shadow mb-0 align-items-start gap-2" style="display:none;pointer-events:auto"><span id="toastT" class="flex-grow-1"></span><button type="button" class="btn-close btn-close-white" aria-label="Tutup" onclick="toastX()"></button></div></div>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="common.js"></script>
+</body></html>
