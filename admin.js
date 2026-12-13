@@ -45,12 +45,12 @@ const UI=`<aside id="side"><div class="brand"><i class="bi bi-shield-check"></i>
 <section id="kl" hidden><div class="d-flex gap-2 mb-2"><input id="klq" class="form-control" placeholder="Cari nomor KV atau vendor" onkeydown="if(event.key==='Enter')kList()"><button class="btn btn-primary" onclick="kList()">Cari</button></div><div class="scr" id="klL"></div></section>
 <section id="sk" hidden><div class="panel"><label class="form-label fw-semibold">Vendor</label><select id="sk_v" class="form-select" onchange="skOpen()"></select><div class="small text-muted mt-2">Pilih vendor, lalu scan label barang servisan yang dikirim satu per satu. Ekspedisi otomatis "Ambil", total koli mengikuti jumlah unit yang di-scan.</div><button class="btn btn-primary w-100 mt-3" onclick="skOpen()"><i class="bi bi-qr-code-scan"></i> Buka scan</button></div></section>
 <section id="st" hidden><div class="panel"><div id="stB"></div><label class="form-label fw-semibold mt-3">Foto surat jalan dari vendor <span class="text-danger">*</span></label><div class="d-flex gap-2" id="stpb"></div><img id="stpv" class="img-fluid rounded mt-2" hidden style="max-height:200px"></div><button id="stGo" class="btn btn-primary w-100 mt-2" onclick="stSave()" disabled>Simpan</button></section>
-<section id="pr" hidden><div class="panel"><div class="fw-semibold mb-1">Printer label thermal (50 x 30 mm)</div><div class="small text-muted mb-3" id="prN">Belum tersambung.</div>
- <button class="btn btn-primary w-100 mb-3" onclick="prPair()"><i class="bi bi-bluetooth"></i> Sambungkan printer Bluetooth</button>
+<section id="pr" hidden><div class="panel"><div class="fw-semibold mb-1">Printer label thermal (50 x 30 mm)</div><div class="small text-muted mb-2" id="prN">Belum tersambung.</div><div id="prL" class="mb-2"></div>
+ <button class="btn btn-primary w-100 mb-3" onclick="prAdd()"><i class="bi bi-plus-circle"></i> Tambah printer baru</button>
  <label class="form-label fw-semibold">Bahasa perintah</label><select id="plL" class="form-select mb-2"><option value="tspl">TSPL</option><option value="esc">ESC/POS</option></select>
  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="plI"><label class="form-check-label small" for="plI">Warna terbalik (aktifkan kalau hasil cetak hitam semua / kosong)</label></div>
  <div class="d-flex gap-2"><button class="btn btn-outline-primary flex-fill" onclick="plSave(0)">Simpan</button><button class="btn btn-primary flex-fill" onclick="plSave(1)">Simpan &amp; tes cetak</button></div>
- <div id="prS" class="small text-muted mt-2"></div><div class="small text-muted mt-3">Printer harus Bluetooth LE dan Chrome di Android. Kalau hasil tes tidak sesuai, ganti bahasa perintah atau warna terbalik lalu tes lagi.</div></div></section>
+ <div id="prS" class="small text-muted mt-2"></div><div class="small text-muted mt-3">Printer harus Bluetooth LE dan Chrome di Android. Printer yang sudah pernah dipilih diingat dan tersambung otomatis saat mencetak. Kalau hasil tes tidak sesuai, ganti bahasa perintah atau warna terbalik lalu tes lagi.</div></div></section>
 <section id="qpg" hidden><div class="text-muted small mb-2">Simpan, edit, hapus, dan upload foto berjalan di latar belakang. Kalau offline, otomatis dikirim saat internet kembali.</div><div id="qL"></div></section>
 </div></main>
 <datalist id="dlc"></datalist>
@@ -143,10 +143,23 @@ function labelBytes(u){const d=labelCanvas(u).getContext('2d').getImageData(0,0,
  if(P.inv)for(let i=0;i<b.length;i++)b[i]^=255;
  return P.lang==='tspl'?cat(te('SIZE 50 mm,30 mm\r\nGAP 2 mm,0 mm\r\nDENSITY 10\r\nCLS\r\nBITMAP 8,0,48,240,0,'),b,te('\r\nPRINT 1,1\r\n')):cat(new Uint8Array([0x1d,0x76,0x30,0,48,0,240,0]),b,new Uint8Array([0x1d,0x0c]))}
 const PSV=['000018f0-0000-1000-8000-00805f9b34fb','0000ff00-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ae00-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb'];
+const prSaved=()=>{try{return JSON.parse(localStorage.getItem('nt_pr'))}catch(e){return null}};
+async function prList(){if(!(navigator.bluetooth&&navigator.bluetooth.getDevices))return null;try{return await navigator.bluetooth.getDevices()}catch(e){return null}}
+/* buka jalur tulis; kalau printer belum terdeteksi, tunggu iklan Bluetooth-nya (maks 10 detik) lalu coba lagi */
+async function prOpen(dev){
+ const go=async()=>{const g=await dev.gatt.connect();for(const sv of await g.getPrimaryServices()){for(const c of await sv.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write)return c}}throw new Error('Printer tidak menyediakan jalur tulis Bluetooth LE (mungkin Bluetooth Classic).')};
+ try{return await go()}catch(e){
+  if(!dev.watchAdvertisements||/Bluetooth Classic/.test(e.message))throw e;
+  await new Promise((ok,no)=>{const ab=new AbortController(),t=setTimeout(()=>{ab.abort();no(new Error('Printer tidak ditemukan. Pastikan printer menyala dan dekat dengan HP.'))},10000);dev.addEventListener('advertisementreceived',()=>{clearTimeout(t);ab.abort();ok()},{once:true});dev.watchAdvertisements({signal:ab.signal}).catch(()=>{})});
+  return await go()}}
+const prChoose=()=>navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:PSV});
+async function prUse(dev){const ch=await prOpen(dev);PRN={dev:dev,ch:ch};localStorage.setItem('nt_pr',JSON.stringify({id:dev.id,name:dev.name||'printer'}));return ch}
+/* printer tersimpan dipakai otomatis; dialog pilih perangkat hanya muncul kalau belum ada printer tersimpan */
 async function prConn(){if(PRN&&PRN.dev.gatt.connected)return PRN.ch;if(!navigator.bluetooth)throw new Error('Browser ini tidak mendukung Bluetooth. Gunakan Chrome di Android.');
- const dev=PRN?PRN.dev:await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:PSV}),g=await dev.gatt.connect();let ch=null;
- for(const sv of await g.getPrimaryServices()){for(const c of await sv.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){ch=c;break}}if(ch)break}
- if(!ch)throw new Error('Printer tidak menyediakan jalur tulis Bluetooth LE (mungkin Bluetooth Classic).');PRN={dev:dev,ch:ch};return ch}
+ let dev=PRN?PRN.dev:null;
+ if(!dev){const L=await prList(),sv=prSaved();if(L&&L.length)dev=L.find(d=>sv&&d.id===sv.id)||(L.length===1?L[0]:null)}
+ if(!dev)dev=await prChoose();
+ return prUse(dev)}
 async function prSend(by){const ch=await prConn();for(let i=0;i<by.length;i+=100){const p=by.slice(i,i+100);ch.properties.writeWithoutResponse?await ch.writeValueWithoutResponse(p):await ch.writeValue(p);await new Promise(k=>setTimeout(k,15))}}
 async function prPrint(us){await prConn();await qrLoad();for(let i=0;i<us.length;i++){prMsg('Mencetak '+(i+1)+' dari '+us.length+'...');await prSend(labelBytes(us[i]));await new Promise(k=>setTimeout(k,400))}}
 function lbOpen(){const sm=PU.o.id;LBL={sm:sm,units:[],sel:{}};lbM=lbM||new bootstrap.Modal($('#lb'));$('#lbT').textContent='Cetak label '+sm;$('#lbL').textContent='Menyiapkan unit...';$('#lbS').textContent='';$('#lbGo').disabled=true;
@@ -157,8 +170,13 @@ function rLB(){$('#lbL').innerHTML=LBL.units.map(u=>'<label class="itm d-flex al
 const lbSel=()=>LBL.units.filter(u=>LBL.sel[u.id]);
 async function lbGo(){try{await prPrint(lbSel());prMsg('Selesai dicetak.')}catch(e){prMsg(e.message)}}
 const prMsg=t=>{const e=(!$('#pr').hidden?$('#prS'):$('#lbS'));if(e)e.textContent=t};
-function plLoad(){const P=prSet();$('#plL').value=P.lang;$('#plI').checked=!!P.inv;$('#prN').textContent=PRN&&PRN.dev?'Tersambung: '+(PRN.dev.name||'printer'):'Belum tersambung. Tekan tombol di bawah untuk memilih printer.'}
-async function prPair(){try{PRN=null;await prConn();plLoad();prMsg('Printer tersambung.')}catch(e){prMsg(e.message)}}
+let PRL=[];
+async function plLoad(){const P=prSet();$('#plL').value=P.lang;$('#plI').checked=!!P.inv;const sv=prSaved(),L=await prList();PRL=L||[];
+ $('#prN').textContent=PRN&&PRN.dev.gatt.connected?'Tersambung: '+(PRN.dev.name||'printer'):(sv?'Printer dipakai: '+sv.name+'. Tersambung otomatis saat mencetak.':'Belum ada printer. Tekan "Tambah printer baru" satu kali, setelah itu otomatis.');
+ $('#prL').innerHTML=L===null?'<div class="alert alert-warning py-2 small">Chrome di HP ini belum mengizinkan mengingat printer. Buka <b>chrome://flags/#enable-web-bluetooth-new-permissions-backend</b>, aktifkan, lalu restart Chrome. Sebelum itu printer harus dipilih ulang setiap kali mencetak.</div>':(L.map((d,i)=>'<div class="itm d-flex align-items-center gap-2"><div class="flex-grow-1"><b>'+esc(d.name||'printer')+'</b>'+(sv&&sv.id===d.id?' <span class="chip g">dipakai</span>':'')+'</div><button class="btn btn-sm btn-primary" onclick="prPick('+i+')">Pakai</button>'+(d.forget?'<button class="btn btn-sm btn-outline-danger" onclick="prForget('+i+')"><i class="bi bi-trash"></i></button>':'')+'</div>').join('')||'<div class="small text-muted mb-2">Belum ada printer tersimpan.</div>')}
+async function prPick(i){try{await prUse(PRL[i]);plLoad();prMsg('Printer dipakai: '+(PRL[i].name||'printer'))}catch(e){prMsg(e.message)}}
+async function prAdd(){try{const d=await prChoose();await prUse(d);plLoad();prMsg('Printer ditambahkan. Mulai sekarang tersambung otomatis.')}catch(e){prMsg(e.message)}}
+async function prForget(i){try{const d=PRL[i];await d.forget();if(PRN&&PRN.dev===d)PRN=null;const sv=prSaved();if(sv&&sv.id===d.id)localStorage.removeItem('nt_pr');plLoad()}catch(e){prMsg(e.message)}}
 async function plSave(t){localStorage.setItem('nt_pl',JSON.stringify({lang:$('#plL').value,inv:$('#plI').checked}));if(!t)return prMsg('Pengaturan disimpan.');
  try{await prPrint([{id:'TES-1',kode:'KODE-CONTOH',sn:'SN12345',no:1,of:1,pt:'NT SERVISAN',cust:'Customer Contoh',desk:'Nama barang contoh panjang'}]);plLoad();prMsg('Tes terkirim ke printer. Kalau hasilnya salah, ganti bahasa atau warna terbalik lalu tes lagi.')}catch(e){prMsg(e.message)}}
 /* ---- Input Kirim Vendor ---- */
