@@ -28,11 +28,11 @@ const UI=`<aside id="side"><div class="brand"><i class="bi bi-shield-check"></i>
  <div class="scr"><div id="dl"></div><button id="dmore" class="btn btn-outline-secondary w-100 my-2" onclick="dLoad(false)">Muat 10 berikutnya</button></div>
 </section>
 <section id="ki" hidden>
- <div id="k1" class="panel"><label class="form-label fw-semibold">Vendor</label><select id="kv_v" class="form-select" onchange="kVen()"></select>
+ <div id="k1" class="panel"><label class="form-label fw-semibold">Vendor</label><div class="position-relative"><input id="kv_v" class="form-control" placeholder="Ketik atau pilih vendor" oninput="kvFind()" onkeydown="if(event.key==='Enter')kvEnter()" autocomplete="off"><div id="kv_r" class="list-group position-absolute w-100 shadow" style="z-index:10;max-height:240px;overflow:auto"></div></div>
   <div id="kv_a" class="addr mt-2"></div>
-  <label class="form-label fw-semibold mt-3">Ekspedisi</label><input id="kv_e" class="form-control" placeholder="Nama ekspedisi" oninput="kC1()" autocomplete="off">
+  <label class="form-label fw-semibold mt-3">Ekspedisi</label>${eksBox('kv_e','')}
   <label class="form-label fw-semibold mt-3">Total koli</label><input id="kv_k" type="number" inputmode="numeric" min="0" class="form-control" placeholder="Opsional" oninput="kC1()">
-  <button id="kv_n" class="btn btn-primary w-100 mt-3" onclick="kStep(2)" disabled>Lanjut ke barang</button></div>
+  <button id="kv_n" class="btn btn-primary w-100 mt-3" onclick="kvNext()" disabled>Lanjut ke barang</button></div>
  <div id="k2" hidden>
   <div class="panel mb-2 p-2"><div class="d-flex gap-2"><input id="kiq" class="form-control" placeholder="Cari kode atau nama barang" oninput="klim=30;rKCat()" autocomplete="off"><button class="btn btn-light text-nowrap" onclick="kStep(1)"><i class="bi bi-truck"></i> Ubah</button></div>
    <div class="d-flex align-items-center gap-2 mt-1"><div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="kro" checked onchange="klim=30;rKCat()"><label class="form-check-label small" for="kro">Hanya yang ada stok rusak</label></div><span class="small text-muted text-truncate ms-auto" id="kcs"></span></div></div>
@@ -54,6 +54,7 @@ const UI=`<aside id="side"><div class="brand"><i class="bi bi-shield-check"></i>
 <section id="qpg" hidden><div class="text-muted small mb-2">Simpan, edit, hapus, dan upload foto berjalan di latar belakang. Kalau offline, otomatis dikirim saat internet kembali.</div><div id="qL"></div></section>
 </div></main>
 <datalist id="dlc"></datalist>
+<div class="modal fade" id="vm" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><div><h5 class="modal-title">Vendor baru</h5><div class="small text-muted" id="vmN"></div></div><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><label class="form-label fw-semibold">No. HP vendor <span class="text-danger">*</span></label><input id="vm_h" type="tel" inputmode="tel" class="form-control" placeholder="08xxxxxxxxxx"><label class="form-label fw-semibold mt-3">Alamat vendor <span class="text-danger">*</span></label><textarea id="vm_a" class="form-control" rows="3" placeholder="Alamat lengkap vendor"></textarea></div><div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary" onclick="vmSave()">Simpan vendor</button></div></div></div></div>
 <div class="modal fade" id="pu" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><div><h5 class="modal-title" id="puT"></h5><div class="small text-muted" id="puS"></div></div><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="puB"></div><div class="modal-footer" id="puF"></div></div></div></div>
 <div class="modal fade" id="kqm" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><div><h6 class="modal-title" id="kqT"></h6><div class="small text-muted" id="kqK"></div></div><button class="btn-close" data-bs-dismiss="modal"></button></div>
 <div class="modal-body"><label class="form-label small mb-1">Jumlah (pcs)</label><div class="input-group mb-2"><button class="btn btn-outline-secondary" onclick="kqSet(+$('#kq_q').value-1)">&minus;</button><input id="kq_q" type="number" inputmode="numeric" min="1" value="1" class="form-control text-center"><button class="btn btn-outline-secondary" onclick="kqSet(+$('#kq_q').value+1)">+</button></div><button id="kq_all" class="btn btn-sm btn-outline-secondary" onclick="kqSet(kqMax)"></button></div>
@@ -64,10 +65,10 @@ const UI=`<aside id="side"><div class="brand"><i class="bi bi-shield-check"></i>
 <div class="modal fade" id="lb" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><div><h5 class="modal-title" id="lbT"></h5><div class="small text-muted">Satu label per unit. Hapus centang untuk unit yang tidak perlu.</div></div><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="lbL" class="small text-muted">Menyiapkan unit...</div><div id="lbS" class="small text-muted mt-2"></div>
 </div>
 <div class="modal-footer"><span class="small text-muted me-auto">Atur printer di menu Printer Label.</span><button class="btn btn-primary" id="lbGo" onclick="lbGo()">Cetak</button></div></div></div></div>`;
-let LS={sm:[],bk:[]},TAB='sm',PU=null,puM,UN=[],KC={v:'',a:'',ek:'',kl:'',items:[],units:[]},klim=30,kaid=null,kqMax=0,kqM,kdM,kpM,KD=null,KP=null,KL=[],TC={vendor:'',units:[],items:[],photo:''},SC=null,scM,lbM,LBL={sm:'',units:[],sel:{}},PRN=null,QRL=null,DT='sm',DL={sm:{rows:[],more:false},bk:{rows:[],more:false}};const desc={};
+let NEWV=[],EKS=[],VM=null,vmM,LS={sm:[],bk:[]},TAB='sm',PU=null,puM,UN=[],KC={v:'',a:'',ek:'',kl:'',items:[],units:[]},klim=30,kaid=null,kqMax=0,kqM,kdM,kpM,KD=null,KP=null,KL=[],TC={vendor:'',units:[],items:[],photo:''},SC=null,scM,lbM,LBL={sm:'',units:[],sel:{}},PRN=null,QRL=null,DT='sm',DL={sm:{rows:[],more:false},bk:{rows:[],more:false}};const desc={};
 const rusak=k=>(D.rusak&&D.rusak[k])||0;
 function init(){$('#app').innerHTML=UI;$('#skmd').addEventListener('hidden.bs.modal',()=>{scOff('sk');SKOP=false;draftSave()});$('#skmd').addEventListener('shown.bs.modal',()=>{SKOP=true;draftSave()});verCheck(D);onData();qBadge();bgRefresh();pump();restoreDraft();setInterval(()=>{if(!document.hidden)uLoad()},45000)}
-function onData(){D.items.forEach(i=>desc[i[0]]=i[1]);kInit();$('#dlc').innerHTML=D.customers.map(c=>'<option value="'+esc(c)+'">').join('');cnts();if(!$('#ph').hidden)aList();if(!$('#k2').hidden)rKCat();if(!$('#k3').hidden)rKCart();uLoad();skFill()}
+function onData(){D.items.forEach(i=>desc[i[0]]=i[1]);NEWV=NEWV.filter(v=>!D.vendors.some(x=>x.n===v.n));NEWV.forEach(v=>D.vendors.push(v));kInit();$('#dlc').innerHTML=D.customers.map(c=>'<option value="'+esc(c)+'">').join('');cnts();if(!$('#ph').hidden)aList();if(!$('#k2').hidden)rKCat();if(!$('#k3').hidden)rKCart();uLoad();eLoad();skFill()}
 function uLoad(){cread('unitActive',[],r=>{UN=r})}
 const aRef=()=>{if(!$('#ph').hidden)aList();if(!$('#dn').hidden)dLoad(true)};
 ['uploadFoto','deleteFoto','editBK','deleteSM','deleteBK'].forEach(f=>HOOK[f]=aRef);
@@ -131,11 +132,15 @@ function delFoto(kind){const o=PU.o,id=o.id,nama={tt:'foto tanda terima admin',s
 /* ---- label 50x30 mm: canvas 384x240 titik (203 dpi, area cetak 48 mm) ---- */
 function qrLoad(){return QRL||(QRL=new Promise((ok,no)=>{if(window.qrcode)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=ok;s.onerror=()=>{QRL=null;no(new Error('Library QR belum termuat. Sambungkan internet sekali, lalu coba lagi.'))};document.head.appendChild(s)}))}
 function labelCanvas(u){const c=document.createElement('canvas');c.width=384;c.height=240;const x=c.getContext('2d'),F='Arial,Helvetica,sans-serif';x.fillStyle='#fff';x.fillRect(0,0,384,240);x.fillStyle='#000';x.textBaseline='top';
- const wr=(t,w,f,mx)=>{x.font=f;const o=[];let ln='';String(t||'').split(/\s+/).filter(Boolean).forEach(wd=>{const t2=ln?ln+' '+wd:wd;if(x.measureText(t2).width<=w)ln=t2;else{if(ln)o.push(ln);ln=wd}});if(ln)o.push(ln);if(o.length>mx){o.length=mx;o[mx-1]=o[mx-1].slice(0,-1)+'\u2026'}return o};
+ const wr=(t,w,f,mx)=>{x.font=f;const o=[];let ln='';String(t||'').split(/\s+/).filter(Boolean).forEach(wd=>{while(x.measureText(wd).width>w){let k=wd.length;while(k>1&&x.measureText(wd.slice(0,k)).width>w)k--;if(ln){o.push(ln);ln=''}o.push(wd.slice(0,k));wd=wd.slice(k)}const t2=ln?ln+' '+wd:wd;if(x.measureText(t2).width<=w)ln=t2;else{if(ln)o.push(ln);ln=wd}});if(ln)o.push(ln);if(o.length>mx){o.length=mx;o[mx-1]=o[mx-1].slice(0,-1)+'\u2026'}return o};
  const qr=qrcode(0,'M');qr.addData([u.id,u.kode||'',u.sn||''].map(x=>String(x).replace(/\|/g,'/')).join('|'));qr.make();const n=qr.getModuleCount(),m=Math.max(2,Math.floor(138/n)),sz=m*n,ox=384-sz-8,oy=32;
  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(qr.isDark(r,k))x.fillRect(ox+k*m,oy+r*m,m,m);
  const t0=wr(u.pt,376,'bold 20px '+F,1)[0]||'';x.font='bold 20px '+F;x.fillText(t0,4,4);
- let y=32;const W=ox-14;[[u.cust,'bold 22px '+F,2,25],[u.desk,'20px '+F,2,23],[u.sn?'SN: '+u.sn:'','bold 24px '+F,2,28]].forEach(a=>wr(a[0],W,a[1],a[2]).forEach(t=>{x.font=a[1];x.fillText(t,4,y);y+=a[3]}));
+ let y=32;const W=ox-14,H=204;let cu=wr(u.cust,W,'bold 22px '+F,2),de=wr(u.desk,W,'20px '+F,5),sn=wr(u.sn?'SN: '+u.sn:'',W,'bold 24px '+F,2),df='20px',lh=23;
+ const need=()=>cu.length*25+de.length*lh+sn.length*28;
+ if(need()>H)cu=wr(u.cust,W,'bold 22px '+F,1);if(need()>H)sn=wr(u.sn?'SN: '+u.sn:'',W,'bold 24px '+F,1);if(need()>H){df='18px';lh=20;de=wr(u.desk,W,'18px '+F,5)}
+ if(need()>H){const k=Math.max(1,Math.floor((H-cu.length*25-sn.length*28)/lh));if(de.length>k){de=de.slice(0,k);de[k-1]=de[k-1].replace(/.$/,'\u2026')}}
+ x.font='bold 22px '+F;cu.forEach(t=>{x.fillText(t,4,y);y+=25});x.font=df+' '+F;de.forEach(t=>{x.fillText(t,4,y);y+=lh});x.font='bold 24px '+F;sn.forEach(t=>{x.fillText(t,4,y);y+=28});
  x.font='bold 18px '+F;x.textAlign='center';x.fillText(u.id,ox+sz/2,oy+sz+3);if(u.no)x.fillText(u.no+'/'+u.of,ox+sz/2,oy+sz+21);return c}
 const prSet=()=>{try{return JSON.parse(localStorage.getItem('nt_pl'))||{lang:'tspl',inv:true}}catch(e){return{lang:'tspl',inv:true}}};
 function labelBytes(u){const d=labelCanvas(u).getContext('2d').getImageData(0,0,384,240).data,b=new Uint8Array(48*240),P=prSet(),cat=(...a)=>{const o=new Uint8Array(a.reduce((t,v)=>t+v.length,0));let p=0;a.forEach(v=>{o.set(v,p);p+=v.length});return o},te=s=>new TextEncoder().encode(s);
@@ -181,9 +186,25 @@ async function plSave(t){localStorage.setItem('nt_pl',JSON.stringify({lang:$('#p
  try{await prPrint([{id:'TES-1',kode:'KODE-CONTOH',sn:'SN12345',no:1,of:1,pt:'NT SERVISAN',cust:'Customer Contoh',desk:'Nama barang contoh panjang'}]);plLoad();prMsg('Tes terkirim ke printer. Kalau hasilnya salah, ganti bahasa atau warna terbalik lalu tes lagi.')}catch(e){prMsg(e.message)}}
 /* ---- Input Kirim Vendor ---- */
 const kinCart=k=>KC.items.filter(x=>x.k===k).reduce((t,x)=>t+x.q,0);
-function kInit(){const v=$('#kv_v').value||KC.v;$('#kv_v').innerHTML='<option value="">Pilih vendor</option>'+D.vendors.map(x=>'<option value="'+esc(x.n)+'"'+(x.n===v?' selected':'')+'>'+esc(x.n)+'</option>').join('');kVen()}
-function kVen(){KC.v=$('#kv_v').value;const v=D.vendors.find(x=>x.n===KC.v);KC.a=v?v.a:'';$('#kv_a').innerHTML=KC.v?'<i class="bi bi-geo-alt"></i> '+esc(KC.a||'Alamat vendor belum diisi di ListLainLain kolom E'):'';kC1()}
-function kC1(){KC.ek=$('#kv_e').value.trim();KC.kl=$('#kv_k').value;$('#kv_n').disabled=!KC.v}
+function kInit(){const e=$('#kv_v');if(KC.v&&e.value!==KC.v)e.value=KC.v;kVen()}
+function kVen(){const v=D.vendors.find(x=>x.n===KC.v);KC.a=v?v.a:'';$('#kv_a').innerHTML=KC.v?'<i class="bi bi-geo-alt"></i> '+esc(KC.a||'Alamat vendor belum diisi di ListLainLain kolom E'):'';kC1()}
+function kC1(){KC.ek=$('#kv_e').value.trim();KC.kl=$('#kv_k').value;$('#kv_n').disabled=!$('#kv_v').value.trim()}
+/* ---- vendor: ketik / pilih; nama baru -> popup No. HP + alamat, lalu tersimpan di daftar vendor ---- */
+function kvFind(){const q=$('#kv_v').value.trim(),ql=q.toLowerCase();KC.v='';KC.a='';$('#kv_a').innerHTML='';kC1();if(!q){$('#kv_r').innerHTML='';return}
+ const L=D.vendors.filter(v=>v.n.toLowerCase().includes(ql)).slice(0,8),ex=D.vendors.some(v=>v.n.toLowerCase()===ql);
+ $('#kv_r').innerHTML=L.map(v=>'<button type="button" class="list-group-item list-group-item-action" data-n="'+esc(v.n)+'" onmousedown="kvPick(this.dataset.n)"><b>'+esc(v.n)+'</b><div class="small text-muted">'+esc(v.a||'')+'</div></button>').join('')+(ex?'':'<button type="button" class="list-group-item list-group-item-action text-success" onmousedown="kvNew()"><i class="bi bi-plus-circle"></i> Tambah vendor baru: <b>'+esc(q)+'</b></button>')}
+function kvPick(n){$('#kv_v').value=n;$('#kv_r').innerHTML='';KC.v=n;kVen()}
+function kvEnter(){const q=$('#kv_v').value.trim();if(!q)return;const v=D.vendors.find(x=>x.n.toLowerCase()===q.toLowerCase());v?kvPick(v.n):kvNew()}
+function kvNext(){if(!KC.v){kvEnter();if(!KC.v)return}kStep(2)}
+function kvNew(){const n=$('#kv_v').value.trim();if(!n)return;VM={n:n};vmM=vmM||new bootstrap.Modal($('#vm'));$('#vmN').textContent=n;$('#vm_h').value='';$('#vm_a').value='';$('#kv_r').innerHTML='';vmM.show()}
+function vmSave(){const n=VM.n,hp=$('#vm_h').value.trim(),a=$('#vm_a').value.trim();if(!hp)return toast('No. HP vendor wajib diisi.');if(!a)return toast('Alamat vendor wajib diisi.');
+ enq('saveVendor',[{nama:n,hp:hp,alamat:a}],'Vendor baru '+n);const v={n:n,a:a,h:hp};NEWV.push(v);D.vendors.push(v);vmM.hide();kvPick(n);skFill();toast('Vendor baru disimpan, dikirim di latar belakang.')}
+/* ---- ekspedisi: ketik manual atau pilih dari riwayat KirimVendor!E2:E ---- */
+function eLoad(){cread('ekspedisiList',[],r=>{EKS=r})}
+function eksBox(id,v){return '<div class="position-relative mb-2"><input id="'+id+'" class="form-control" placeholder="Nama ekspedisi (ketik atau pilih)" value="'+esc(v||'')+'" oninput="eksFind(\''+id+'\')" onfocus="eksFind(\''+id+'\')" autocomplete="off"><div id="'+id+'R" class="list-group position-absolute w-100 shadow" style="z-index:10;max-height:220px;overflow:auto"></div></div>'}
+function eksFind(id){const q=$('#'+id).value.trim().toLowerCase(),L=EKS.filter(e=>e.toLowerCase().includes(q)&&e.toLowerCase()!==q).slice(0,8);$('#'+id+'R').innerHTML=L.map(e=>'<button type="button" class="list-group-item list-group-item-action py-2" data-v="'+esc(e)+'" onmousedown="eksPick(\''+id+'\',this.dataset.v)">'+esc(e)+'</button>').join('');if(id==='kv_e')kC1()}
+function eksPick(id,v){$('#'+id).value=v;$('#'+id+'R').innerHTML='';if(id==='kv_e')kC1()}
+document.addEventListener('click',e=>{if(!e.target.closest('.position-relative'))['kv_eR','ke_eR','kv_r'].forEach(i=>{const x=document.getElementById(i);if(x)x.innerHTML=''})});
 function kStep(n){['k1','k2','k3'].forEach((s,i)=>$('#'+s).hidden=i+1!==n);if(n===2){$('#kcs').textContent=KC.v;rKCat()}if(n===3){$('#kcs3').textContent=KC.v+(KC.ek?' | '+KC.ek:'')+(KC.kl!==''?' | '+KC.kl+' koli':'');rKCart()}scrollTo(0,0)}
 function kBar(){const t=KC.items.reduce((s,x)=>s+x.q,0),o=KC.items.filter(x=>x.q>rusak(x.k)).length,txt=KC.items.length+' item, '+t+' pcs';
  $('#kcn').textContent=txt;$('#kcn3').innerHTML=txt+(o?' <span class="text-danger">| '+o+' melebihi stok rusak</span>':'');$('#ktc').disabled=!KC.items.length;$('#ksv').disabled=!KC.items.length}
@@ -203,9 +224,9 @@ function kImp(inp){const f=inp.files[0];if(!f)return;const r=new FileReader(),mp
   inp.value='';if(!$('#k3').hidden)rKCart();else rKCat();toast(n+' baris diimpor'+(miss.length?'. '+miss.length+' dilewati (kode tidak dikenal atau qty salah): '+miss.slice(0,5).join(', '):''))};r.readAsText(f)}
 function kSave(){if(!confirm('Simpan kirim ke '+KC.v+' ('+KC.items.length+' item)?'))return;
  enq('saveKV',[{vendor:KC.v,ekspedisi:KC.ek,koli:KC.kl,items:KC.items.map(x=>({kode:x.k,qty:x.q}))}],'KV '+KC.v);
- KC={v:'',a:'',ek:'',kl:'',items:[],units:[]};$('#kv_e').value='';$('#kv_k').value='';$('#kiq').value='';kInit();kStep(1);toast('Kirim vendor disimpan, dikirim di latar belakang.')}
+ KC={v:'',a:'',ek:'',kl:'',items:[],units:[]};$('#kv_v').value='';$('#kv_e').value='';$('#kv_k').value='';$('#kiq').value='';kInit();kStep(1);toast('Kirim vendor disimpan, dikirim di latar belakang.')}
 function kdShow(r){if(!r.doc){toast(r.id+' tersimpan, tapi surat jalan gagal dibuat. Buka dari List Kirim Vendor.');return}KD=r.doc;$('#kdT').textContent=r.id+' tersimpan';$('#kdS').textContent='Surat Jalan Retur siap dicetak atau dibagikan (kertas '+(r.doc.size||'A4')+').';kdM=kdM||new bootstrap.Modal($('#kd'));kdM.show()}
-HOOK.saveKV=r=>{if(r)kdShow(r)};
+HOOK.saveKV=r=>{eLoad();if(r)kdShow(r)};
 /* ---- List Kirim Vendor ---- */
 function kList(){cread('kvList',[$('#klq').value],r=>{KL=r;rKL()})}
 function rKL(){$('#klL').innerHTML=KL.map((o,i)=>'<div class="itm d-flex align-items-center gap-2"><div class="flex-grow-1" style="min-width:0"><div class="fw-semibold text-truncate">'+esc(o.vendor)+'</div><div class="meta">'+o.id+' &bull; '+o.tgl+(o.eks?' &bull; '+esc(o.eks):'')+(o.koli!==''?' &bull; '+esc(o.koli)+' koli':'')+'</div><div class="small text-muted">'+o.items.length+' item, '+o.items.reduce((t,x)=>t+x.qty,0)+' pcs</div></div><button class="btn btn-primary btn-sm" onclick="kpOpen('+i+')">Buka</button></div>').join('')||'<div class="text-center text-muted py-4">Tidak ada data.</div>'}
@@ -218,7 +239,7 @@ function rKP(){const o=KP.o,row=(a,b)=>'<div class="d-flex justify-content-betwe
 async function kpDoc(m){try{const d=await rd('kvDoc',[KP.o.id]);m==='print'?printHtml(d.html):shareB64(d.pdf,d.name)}catch(e){toast(e.message)}}
 function kDel(){const id=KP.o.id;if(!confirm('Hapus '+id+'? Stok rusak yang tadinya terpotong ikut dikembalikan dan unit berlabelnya kembali siap kirim. Tidak bisa dibatalkan.'))return;enq('pwaDeleteKV',[id],'Hapus '+id);KL=KL.filter(x=>x.id!==id);rKL();kpM.hide();toast('Penghapusan dikirim di latar belakang.')}
 function kEdit(){const o=KP.o,V=D.vendors.map(v=>v.n);if(V.indexOf(o.vendor)<0)V.push(o.vendor);KP.items=o.items.map(i=>({k:i.kode,q:i.qty}));
- $('#kpB').innerHTML='<label class="form-label small mb-1">Vendor</label><select id="ke_v" class="form-select mb-2">'+V.map(n=>'<option'+(n===o.vendor?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select><label class="form-label small mb-1">Ekspedisi</label><input id="ke_e" class="form-control mb-2" value="'+esc(o.eks)+'"><label class="form-label small mb-1">Total koli</label><input id="ke_k" type="number" inputmode="numeric" class="form-control mb-3" value="'+esc(o.koli)+'"><div id="ke_i"></div>';rKE();
+ $('#kpB').innerHTML='<label class="form-label small mb-1">Vendor</label><select id="ke_v" class="form-select mb-2">'+V.map(n=>'<option'+(n===o.vendor?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select><label class="form-label small mb-1">Ekspedisi</label>'+eksBox('ke_e',o.eks)+'<label class="form-label small mb-1">Total koli</label><input id="ke_k" type="number" inputmode="numeric" class="form-control mb-3" value="'+esc(o.koli)+'"><div id="ke_i"></div>';rKE();
  $('#kpF').innerHTML='<button class="btn btn-light" onclick="rKP()">Batal</button><button class="btn btn-primary" onclick="kEditSave()">Simpan</button>'}
 function rKE(){SRC.keS={pick:'',get:()=>{const h=new Set(KP.items.map(i=>i.k));return D.items.filter(i=>!h.has(i[0])).map(i=>[i[0],i[1],'rusak '+rusak(i[0])])}};
  $('#ke_i').innerHTML=KP.items.map((x,i)=>'<div class="itm"><div class="d-flex justify-content-between"><div><b>'+esc(x.k)+'</b><div class="small text-muted">'+esc(desc[x.k]||'')+'</div></div><button class="btn btn-outline-danger btn-sm align-self-start" onclick="KP.items.splice('+i+',1);rKE()"><i class="bi bi-trash"></i></button></div><div class="input-group mt-2" style="max-width:160px"><button class="btn btn-outline-secondary" onclick="keQ('+i+','+(x.q-1)+')">&minus;</button><input type="number" inputmode="numeric" class="form-control text-center" value="'+x.q+'" onchange="keQ('+i+',this.value)"><button class="btn btn-outline-secondary" onclick="keQ('+i+','+(x.q+1)+')">+</button></div></div>').join('')+
@@ -270,7 +291,7 @@ HOOK.terimaVendor=r=>{uLoad();if(r&&r.id)toast('Terima Vendor '+r.id+' tersimpan
 function getDraft(){const a=document.querySelector('.nl.active');return{tab:a?a.dataset.t:'ph',KC:KC,kv_e:$('#kv_e').value,kv_k:$('#kv_k').value,kstep:['k1','k2','k3'].findIndex(x=>!$('#'+x).hidden)+1,SCRsk:SCR.sk,SKV:SKV,SKPH:SKPH,SCRst:SCR.st,STPH:STPH,skop:SKOP}}
 async function restoreDraft(){const d=await kvg('draft:'+ROLE);if(!d)return;
  KC=d.KC||KC;SCR.sk=d.SCRsk||[];SKV=d.SKV||'';SKPH=d.SKPH||'';SCR.st=d.SCRst||[];STPH=d.STPH||'';
- kInit();$('#kv_e').value=d.kv_e||'';$('#kv_k').value=d.kv_k||'';kC1();skFill();if(SKV)$('#sk_v').value=SKV;
+ $('#kv_v').value=KC.v||'';kInit();$('#kv_e').value=d.kv_e||'';$('#kv_k').value=d.kv_k||'';kC1();skFill();if(SKV)$('#sk_v').value=SKV;
  const t=d.tab||'ph';go(t);if(t==='ki'&&d.kstep>1)kStep(d.kstep);
  if(t==='st'){if(STPH){$('#stpv').src=STPH;$('#stpv').hidden=false}scRows('st')}
  if(d.skop&&SKV)skOpen()}
