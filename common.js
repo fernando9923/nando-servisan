@@ -29,7 +29,7 @@ function rQ(){const e=$('#qL');if(!e)return;e.innerHTML=Q.map((j,i)=>'<div class
 const qRetry=i=>{Q[i].st='wait';kvs('q',Q);pump();qBadge()},qDrop=i=>{Q.splice(i,1);kvs('q',Q);qBadge()};
 /* ---- data awal (boot): dari cache dulu, diperbarui diam-diam ---- */
 async function bgRefresh(){if(!PW)return;try{const j=await post({action:'pwa_boot',pw:PW});ROLE=j.role;D=j.data;await kvs('boot',{D:D,role:ROLE});verCheck(D);if(window.onData)onData()}catch(e){if(e.srv&&/Password/.test(e.message))logout()}}
-function logout(){localStorage.removeItem('nt_pw');kvs('boot',null).then(()=>location.reload())}
+function logout(){localStorage.removeItem('nt_pw');Promise.all([kvs('boot',null),kvs('draft:user',null),kvs('draft:admin',null)]).then(()=>location.reload())}
 async function login(){const p=$('#pw').value;$('#le').textContent='Memeriksa...';
  try{const j=await post({action:'pwa_boot',pw:p});PW=p;localStorage.setItem('nt_pw',p);ROLE=j.role;D=j.data;await kvs('boot',{D:D,role:ROLE});enter()}catch(e){$('#le').textContent=e.srv?e.message:'Tidak ada koneksi.'}}
 function enter(){$('#lg').hidden=true;const s=document.createElement('script');s.src=ROLE==='admin'?'admin.js':'user.js';document.body.appendChild(s)}
@@ -37,6 +37,12 @@ addEventListener('online',()=>{qBadge();pump();bgRefresh()});addEventListener('o
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&PW){bgRefresh();pump()}});setInterval(()=>{if(!document.hidden&&PW){bgRefresh();pump()}},60000);
 (async()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');Q=(await kvg('q'))||[];
  if(PW){const c=await kvg('boot');if(c&&c.D){D=c.D;ROLE=c.role;enter();return}try{const j=await post({action:'pwa_boot',pw:PW});ROLE=j.role;D=j.data;await kvs('boot',{D:D,role:ROLE});enter();return}catch(e){}}})();
+/* ---- draft otomatis: input yang belum disimpan tidak hilang walau aplikasi tertutup / dimuat ulang ---- */
+let _dt;function draftSave(now){clearTimeout(_dt);const f=()=>{if(window.getDraft&&PW&&ROLE)kvs('draft:'+ROLE,getDraft())};now?f():_dt=setTimeout(f,500)}
+['click','change','input'].forEach(e=>document.addEventListener(e,()=>draftSave(),true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)draftSave(true)});addEventListener('pagehide',()=>draftSave(true));
+/* tombol Add berubah jadi  - qty +  setelah barang masuk keranjang; angka ditekan = tambah baris lagi (mis. SN berbeda) */
+const stepper=(k,n,c,off,open,fn)=>c?'<div class="btn-group btn-group-sm flex-shrink-0"><button class="btn btn-outline-secondary" data-k="'+esc(k)+'" onclick="'+fn+'(this.dataset.k,-1)">&minus;</button><button class="btn btn-primary" style="min-width:44px" onclick="'+open+'('+n+')">'+c+'</button><button class="btn btn-outline-secondary"'+(off?' disabled':'')+' data-k="'+esc(k)+'" onclick="'+fn+'(this.dataset.k,1)">+</button></div>':'<button class="btn btn-sm btn-primary flex-shrink-0"'+(off?' disabled':'')+' onclick="'+open+'('+n+')"><i class="bi bi-cart-plus"></i> Add</button>';
 /* ---- util dari common.html asli ---- */
 const shrink=f=>new Promise(ok=>{const r=new FileReader();r.onload=e=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.src=e.target.result};r.readAsDataURL(f)});
 const pickBtns=(cb,cls)=>'<label class="btn '+cls+' mb-0"><i class="bi bi-camera"></i> Kamera<input type="file" accept="image/*" capture="environment" hidden onchange="'+cb+'"></label> <label class="btn '+cls+' mb-0"><i class="bi bi-image"></i> Galeri<input type="file" accept="image/*" hidden onchange="'+cb+'"></label>';
